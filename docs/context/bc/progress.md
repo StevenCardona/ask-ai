@@ -5,7 +5,7 @@ Statuses: `Not started` · `In progress` · `Done` · `Blocked`.
 | Spec | Status | Notes |
 | --- | --- | --- |
 | Docs: KB, design, context, specs, AGENTS.md | Done | Base documentation |
-| BC-01 Backend foundation | Not started | Ready to start |
+| BC-01 Backend foundation | In progress | |
 | BC-02 Domain model & database | Not started | |
 | BC-03 Auth & users | Not started | |
 | BC-04 Documents storage API | Not started | |
