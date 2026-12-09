@@ -1,0 +1,111 @@
+# Frontend — Architecture
+
+React client structure for AskAI. Backend contracts come from [`../bc/architecture.md`](../bc/architecture.md). Visual tokens from [`../../design/DESIGN.md`](../../design/DESIGN.md).
+
+---
+
+## Stack
+
+| Layer | Choice | Role |
+| --- | --- | --- |
+| App | React + Vite + TypeScript | SPA |
+| Routing | react-router | Routes + role guards |
+| Server state | TanStack React Query | Documents list polling, auth/me, history |
+| SSE | `@microsoft/fetch-event-source` | POST SSE for chat (native EventSource cannot POST) |
+| Styles | Tailwind CSS | Map DESIGN tokens; no heavy component library required |
+| i18n | `web/src/i18n/es.ts` | All user-visible Spanish strings |
+| Dev proxy | Vite server proxy | Same-origin cookies with API |
+
+---
+
+## Language rules
+
+| Layer | Language |
+| --- | --- |
+| Source files, components, hooks, API client keys | English |
+| Routes | English (`/login`, `/chat`, `/admin/documents`, `/admin/users`) |
+| Visible copy | Spanish via `i18n/es.ts` |
+
+---
+
+## Routes
+
+| UI label (ES) | Path | Roles |
+| --- | --- | --- |
+| Iniciar sesión | `/login` | Public |
+| Chat | `/chat` | Admin, User |
+| Documentos | `/admin/documents` | Admin |
+| Usuarios | `/admin/users` | Admin (optional) |
+
+Post-login default: `/chat`.  
+Admin nav: Chat + Documentos (+ Usuarios). User nav: Chat only.
+
+---
+
+## Folder structure
+
+```text
+/web
+  src/
+    pages/         LoginPage, ChatPage, DocumentsPage, UsersPage
+    api/           API client + SSE reader
+    components/    shell, chat, documents, ui primitives
+    i18n/es.ts     All user-visible texts (Spanish)
+    styles/        Tailwind + CSS variables from DESIGN
+    App.tsx        Router + guards
+```
+
+**Flow:** page (smart) → components (dumb) → `api/` hooks. Prefer React Query for remote state; local UI state for composer/mic.
+
+---
+
+## Auth
+
+- Login → Identity cookie from API.
+- `GET /api/auth/me` on boot / route enter.
+- Guards redirect anonymous → `/login`; non-admin → away from `/admin/*`.
+- Logout clears session via API.
+
+---
+
+## Chat UX ↔ SSE
+
+1. User submits composer text (`MaxQuestionChars` enforced client-side too).
+2. Show progress labels from `i18n` mapped to `step` events.
+3. On `done`, append assistant message + “Respondido en X,X s” from `durationMs`.
+4. On `error` (e.g. `busy`), show recoverable message; do not fake an answer.
+5. Mic: `MediaRecorder` → `POST /api/audio/transcribe` → put `text` into composer (user edits, then send). HTTPS required except localhost.
+
+**No attachments** in composer (ignore board paperclip).
+
+---
+
+## Documents UX
+
+- Upload zone → `POST /api/documents` (`202`) → invalidate/refetch list.
+- While any row `Pending`/`Processing`, poll `GET /api/documents` every few seconds.
+- Delete → confirm → `DELETE /api/documents/{id}`.
+- Show OCR flag and Failed `error_message` when present.
+- Caption max size: **50 MB** (DDS), not the board’s 10 MB label.
+
+---
+
+## Design system mapping
+
+| DESIGN token | Tailwind / CSS |
+| --- | --- |
+| background `#0F172A` | `--color-background` / `bg-background` |
+| surface `#1E293B` | cards, sidebar, inputs |
+| primary `#6366F1` | buttons, user bubble, active nav |
+| accent `#06B6D4` | focus, progress |
+| success `#22C55E` | Ready badge, success toast |
+| font Inter | `font-sans` |
+
+Shared chrome: icon sidebar + workspace. Empty chat may use robot illustration from `docs/design/assets/` when exported.
+
+---
+
+## Anti-patterns
+
+- Don’t: ship Analytics/Settings routes, chat paperclip, JWT in localStorage, hardcode Spanish in JSX, call external speech APIs.
+- Do: one i18n module, role-aware nav, polling only while processing, DESIGN tokens consistently.

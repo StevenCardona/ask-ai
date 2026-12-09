@@ -1,0 +1,29 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.local.json
+appsettings.*.local.json
+
+# Runtime data and models (never commit)
+/data/
+/models/
+logs/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.DotSettings.user
+
+# Node (frontend phase)
+node_modules/
+dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
