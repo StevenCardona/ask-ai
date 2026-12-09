@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\AskAI.Database\AskAI.Database.csproj" />
+    <ProjectReference Include="..\AskAI.Infrastructure\AskAI.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
