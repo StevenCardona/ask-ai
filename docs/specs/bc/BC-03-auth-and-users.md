@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | In progress |
 | Branch | `spec/bc-03-auth-and-users` |
 | Depends on | BC-02 |
 
@@ -50,6 +50,7 @@ Cookie login and management of portal users by the admin. Every request is authe
 | Use cases receive the acting user id as a parameter: `ExecuteAsync(Guid actorId, CreateUserInput input, CancellationToken ct)` | Explicit, no "current user" service; the endpoint reads it from the authenticated cookie |
 | Endpoints mapped in groups that require auth by default (`/api/users` requires role `Admin`); only login is anonymous | No endpoint can be left unprotected by accident |
 | Validation inside the use case; user-facing messages in Spanish | No extra library for a handful of rules; KB language rules |
+| Use case tests with `Microsoft.EntityFrameworkCore.InMemory` (test project only) | Real rules tested fast, without touching Neon |
 
 ## Tasks
 

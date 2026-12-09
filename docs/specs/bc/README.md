@@ -6,7 +6,7 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | --- | --- | --- | --- |
 | 01 | [Backend foundation](./BC-01-backend-foundation.md) | Done | Solution runs; Neon connected; Serilog + Scalar |
 | 02 | [Domain model & database](./BC-02-domain-model-and-database.md) | Done | Entities, EF, first migration on Neon, admin seed |
-| 03 | [Auth & users](./BC-03-auth-and-users.md) | Draft | First use cases; cookie auth; users admin |
+| 03 | [Auth & users](./BC-03-auth-and-users.md) | In progress | First use cases; cookie auth; users admin |
 | 04 | [Documents storage API](./BC-04-documents-storage-api.md) | Draft | Upload/list/delete PDFs (disk + DB), no AI yet |
 | 05 | [LM-Kit foundation & spikes](./BC-05-lmkit-foundation-and-spikes.md) | Draft | Models load; vector-delete + OCR spikes answered |
 | 06 | [Ingestion pipeline](./BC-06-ingestion-pipeline.md) | Draft | Pending → Ready/Failed with vectors |
