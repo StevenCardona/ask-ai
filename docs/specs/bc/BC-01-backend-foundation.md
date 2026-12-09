@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/bc-01-backend-foundation` |
 | Depends on | — |
 
@@ -44,17 +44,14 @@ backend/
   Directory.Build.props
   src/
     AskAI.Models/                 (empty project)
-    AskAI.Database/
-      DependencyInjection.cs      AddDatabase(config) — placeholder until BC-02
+    AskAI.Database/               (Npgsql package only)
     AskAI.Infrastructure/         (empty project)
     AskAI.Application/
       Shared/Models/Result.cs
       Shared/Models/Error.cs
-      DependencyInjection.cs      AddApplication()
     AskAI.WebApi/
       Program.cs                  .env, Serilog, OpenAPI/Scalar, ProblemDetails, /health
       appsettings.json
-      appsettings.Development.json
   tests/
     AskAI.Application.Tests/
       Shared/ResultTests.cs
@@ -64,21 +61,40 @@ Context folders are not created yet — each one appears with its first real fil
 
 ## Tasks
 
-- [ ] 1. Create solution, 5 projects and the test project; set references (see [architecture.md › References](../../context/bc/architecture.md)).
-- [ ] 2. Add `Directory.Build.props`; install the packages above; remove template files (`Class1.cs`, weatherforecast).
-- [ ] 3. `Program.cs`: load `.env` if present, Serilog (console + `logs/askai-.log`), OpenAPI + Scalar (Development), ProblemDetails, `/health` with the Neon check.
-- [ ] 4. `Result`, `Error` (with error type: Validation, NotFound, Conflict, Unauthorized, Forbidden) + `ResultTests`.
-- [ ] 5. Update `progress.md`, write Close-out.
+- [x] 1. Create solution, 5 projects and the test project; set references (see [architecture.md › References](../../context/bc/architecture.md)).
+- [x] 2. Add `Directory.Build.props`; install the packages above; remove template files (`Class1.cs`, weatherforecast).
+- [x] 3. `Program.cs`: load `.env` if present, Serilog (console + `logs/askai-.log`), OpenAPI + Scalar (Development), ProblemDetails, `/health` with the Neon check.
+- [x] 4. `Result`, `Error` (with error type: Validation, NotFound, Conflict, Unauthorized, Forbidden) + `ResultTests`.
+- [x] 5. Update `progress.md`, write Close-out.
 
 ## Acceptance criteria
 
-- [ ] AC1 — `dotnet build backend/AskAI.slnx` → 0 errors, 0 warnings.
-- [ ] AC2 — `dotnet test backend/AskAI.slnx` → green.
-- [ ] AC3 — `dotnet run --project backend/src/AskAI.WebApi` starts and writes a log file under `logs/`.
-- [ ] AC4 — `GET /health` → `200 Healthy` against Neon.
-- [ ] AC5 — `/scalar/v1` opens in Development.
-- [ ] AC6 — `git status` shows no `.env`, `bin/`, `obj/`, `logs/`.
+- [x] AC1 — `dotnet build backend/AskAI.slnx` → 0 errors, 0 warnings.
+- [x] AC2 — `dotnet test backend/AskAI.slnx` → green.
+- [x] AC3 — `dotnet run --project backend/src/AskAI.WebApi` starts and writes a log file under `logs/`.
+- [x] AC4 — `GET /health` → `200 Healthy` against Neon.
+- [x] AC5 — `/scalar/v1` opens in Development.
+- [x] AC6 — `git status` shows no `.env`, `bin/`, `obj/`, `logs/`.
 
 ## Follow-ups
 
 ## Close-out
+
+2026-12-09 — Done.
+
+Evidence:
+
+- AC1 — `dotnet build`: 0 warnings, 0 errors.
+- AC2 — `dotnet test`: 3/3 passed (`ResultTests`).
+- AC3 — App starts on `http://localhost:5146` (Development); log file written to `backend/src/AskAI.WebApi/logs/askai-YYYYMMDD.log` (path is relative to the working directory `dotnet run` uses).
+- AC4 — `GET /health` → `200 Healthy` against Neon. The very first call failed with "unknown host" (transient local DNS); next calls were Healthy.
+- AC5 — `/scalar/v1` → 200; `/openapi/v1.json` → 200. Unknown routes return ProblemDetails.
+- AC6 — `git status` shows only source files; `.env`, `bin/`, `obj/`, `.vs/`, `logs/` are ignored.
+
+Deviations:
+
+- No empty `DependencyInjection.cs` placeholders and no `appsettings.Development.json`: they would have no content yet. They appear with their first real registration (BC-02/BC-03).
+- `Npgsql.EntityFrameworkCore.PostgreSQL` pinned to **10.0.4** (latest 11.x targets .NET 11). `AspNetCore.HealthChecks.NpgSql` 9.0.0 works on .NET 10.
+- `UseHttpsRedirection` removed from the template: HTTPS is handled by the reverse proxy outside development (architecture.md › Security).
+
+Simplicity check: only the listed packages; one `Program.cs`; two model files and one test file in Application.
