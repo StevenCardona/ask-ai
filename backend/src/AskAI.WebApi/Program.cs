@@ -1,5 +1,10 @@
+using System.Text.Json.Serialization;
+using AskAI.Application;
 using AskAI.Database;
 using AskAI.Database.Users;
+using AskAI.WebApi.Auth;
+using AskAI.WebApi.Shared.Auth;
+using AskAI.WebApi.Users;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -17,8 +22,12 @@ builder.Services.AddSerilog(logger => logger
     .WriteTo.File("logs/askai-.log", rollingInterval: RollingInterval.Day));
 
 builder.Services.AddDatabase(databaseConnection);
+builder.Services.AddApplication();
+builder.Services.AddCookieAuth();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddHealthChecks()
     .AddNpgSql(databaseConnection, name: "database");
 
@@ -34,13 +43,17 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
 }
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
+app.MapAuthEndpoints();
+app.MapUsersEndpoints();
 
 app.Run();
