@@ -163,7 +163,7 @@ No public registration; demo admin and demo user seeded from `Seed:*` config.
 | --- | --- | --- |
 | `GET /health` | Public | BC-01 |
 | `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me` | Public / Auth / Auth | BC-03 |
-| `GET, POST /api/users` · `PATCH /api/users/{id}` | Admin | BC-03 |
+| `GET, POST /api/users` · `PUT, DELETE /api/users/{id}` · `PATCH /api/users/{id}/status` | Admin (portal users only; admins are never managed by the API) | BC-03 |
 | `GET, POST /api/documents` · `DELETE /api/documents/{id}` | Admin | BC-04 |
 | `POST /api/chat` (SSE) | Auth | BC-07 |
 | `GET /api/conversations` · `/{id}/messages` | Auth | BC-07 |
@@ -184,7 +184,7 @@ Steps: `received` · `searching` · `found` · `generating` · `done` (+ `error`
 
 ## Security
 
-- Auth cookie HttpOnly, SameSite=Lax. Admin-only on documents and users.
+- Auth cookie HttpOnly, SameSite=Lax. Every request is re-checked against the `users` table (exists, active, same role). Admin-only on documents and users.
 - Upload size limits; rate limit on chat and transcribe.
 - HTTPS outside development. Secrets only in env vars / `.env`.
 - Every question and answer is stored (audit).
