@@ -66,7 +66,7 @@ Branches: `main` (stable) ← `dev` (integration) ← `spec/bc-NN-<slug>` (one p
 2. Spec status → `In progress`; present a short plan to the user.
 3. Implement the tasks in order; small commits (Conventional Commits, English).
 4. Verify the acceptance criteria; write a short *Close-out* in the spec.
-5. Spec → `Done`; update `progress.md`; commit.
+5. Spec → `Done`; update `progress.md` (as done/merged); commit — all on the spec branch, so nothing is committed on `dev` after the merge.
 6. **Ask the user**, then `git checkout dev` → `git merge --no-ff spec/bc-NN-<slug>`.
 7. Next spec starts again from `dev`.
 
