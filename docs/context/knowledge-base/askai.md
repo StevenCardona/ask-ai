@@ -156,7 +156,7 @@ Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo
 
 ## 7. Seguridad y operación (producto)
 
-- Auth por cookie Identity (HttpOnly, SameSite=Lax); sin tokens en `localStorage`.
+- Auth por cookie (HttpOnly, SameSite=Lax), tabla propia de usuarios con rol Admin o User; sin tokens en `localStorage`.
 - Rate limit en chat y transcripción.
 - HTTPS fuera de desarrollo.
 - Secretos por variables de entorno.

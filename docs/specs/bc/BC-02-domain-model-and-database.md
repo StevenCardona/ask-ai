@@ -8,51 +8,51 @@
 
 ## Goal
 
-The v0.1 entities exist in `AskAI.Models`, are mapped in `AskAI.Database` (Identity included, snake_case), the first migration is applied to the Neon `dev` branch, and the first admin is seeded at startup.
+The v0.1 entities exist in `AskAI.Models`, are mapped in `AskAI.Database` (snake_case), the first migration is applied to the Neon `dev` branch, and two demo users (one `Admin`, one `User`) are seeded at startup.
 
 ## Scope
 
-**In:** entities and enums, `AppDbContext`, one configuration file per entity, audit fields on users, migration `InitialSchema`, seed of roles `Admin`/`User` + first admin from `Seed:*`.
+**In:** entities and enums, `AppDbContext`, one configuration file per entity, password hashing, audit fields on users, migration `InitialSchema`, seed of the two demo users from `Seed:*`.
 
-**Out:** use cases and endpoints (BC-03+).
+**Out:** login, cookies, use cases and endpoints (BC-03+).
 
 ## Entities
 
 | Entity | Fields |
 | --- | --- |
-| `User` (`IdentityUser<Guid>`) | `FullName`, `Email`, `PasswordHash`, `PhoneNumber`, `IsActive`, `CreatedAt`, `CreatedById?`, `UpdatedAt?`, `UpdatedById?` |
+| `User` | `Id`, `FullName`, `Email` (unique), `PasswordHash`, `PhoneNumber`, `Role` (`Admin` / `User`), `IsActive`, `CreatedAt`, `CreatedById?`, `UpdatedAt?`, `UpdatedById?` |
 | `Document` | `Id`, `FileName`, `SizeBytes`, `PageCount?`, `Sha256` (unique), `Status`, `UsedOcr`, `ErrorMessage?`, `UploadedById`, `CreatedAt` |
 | `Conversation` | `Id`, `UserId`, `Title`, `Tags` (jsonb, free-form object), `CreatedAt` |
-| `Message` | `Id`, `ConversationId`, `Role` (`User`/`Assistant`), `Content`, `DurationMs?`, `TopScore?`, `SourcesJson?`, `CreatedAt` |
+| `Message` | `Id`, `ConversationId`, `Role` (`User` / `Assistant`), `Content`, `DurationMs?`, `TopScore?`, `SourcesJson?`, `CreatedAt` |
 
-`Email`, `PasswordHash` and `PhoneNumber` are Identity's own columns (no duplicates). Roles use `IdentityRole<Guid>`.
-`CreatedById` is empty for the seeded admin (nobody created it).
+`CreatedById` is empty for seeded users (nobody created them).
 
 ## Decisions
 
 | Decision | Reason |
 | --- | --- |
-| Passwords hashed with Identity's `PasswordHasher` (PBKDF2 + per-user salt). One-way: verify, never decrypt | Industry standard; a decryptable password is a security hole |
-| User audit: `AppDbContext.SaveChangesAsync` sets `CreatedAt` / `UpdatedAt`; the use case sets `CreatedById` / `UpdatedById` (it knows who acts) | Timestamps in one place, no HTTP dependency in Database |
-| `Conversation.Tags` as `jsonb` mapped to `JsonDocument` | Any object the client wants, queryable in Postgres |
-| snake_case via `EFCore.NamingConventions` | Matches the column names in the KB |
-| Enums stored as text | Readable in the database |
-| Migrations applied by hand to Neon branch `dev`; seed at startup (idempotent) | Safe; test data never touches the main branch |
+| No ASP.NET Identity: own `users` table with a `Role` column | Only two roles; portfolio project — keep it simple |
+| `PasswordHasher` (static, ~30 lines) in `AskAI.Database/Users`: PBKDF2-SHA256 from .NET (`Rfc2898DeriveBytes.Pbkdf2`), random salt, fixed-time compare. One-way: hash + verify, never decrypt | Secure without extra packages; used by the seeder now and by login / create-user use cases in BC-03 |
+| `AppDbContext.SaveChangesAsync` sets `CreatedAt` / `UpdatedAt` on users; use cases set `CreatedById` / `UpdatedById` | Timestamps in one place; the use case knows who acts |
+| `Conversation.Tags` as `jsonb` (`JsonDocument`) | Any object the client wants, queryable in Postgres |
+| snake_case via `EFCore.NamingConventions`; enums stored as text | Matches the KB column names; readable data |
+| Migrations applied by hand to Neon branch `dev`; seed at startup, only if the email does not exist | Safe and repeatable |
 
 ## Tasks
 
 - [ ] 1. Entities + enums in `AskAI.Models/<Context>/`.
-- [ ] 2. `AppDbContext` + configurations + audit timestamps; `AddDatabase` in `DependencyInjection.cs`.
-- [ ] 3. Point `.env` to the Neon `dev` branch; migration `InitialSchema`; review and apply.
-- [ ] 4. Admin seed (`FullName`, email, password, phone from `Seed:*`).
-- [ ] 5. Progress + Close-out (spec → `Done` **before** the merge, so nothing is committed on `dev` afterwards).
+- [ ] 2. `AppDbContext`, configurations, audit timestamps, `PasswordHasher`; `AddDatabase` in `DependencyInjection.cs`.
+- [ ] 3. Migration `InitialSchema`; review and apply to Neon `dev`.
+- [ ] 4. `UserSeeder` for the demo admin and demo user (`Seed:Admin:*`, `Seed:User:*`); run it from `Program.cs`.
+- [ ] 5. `PasswordHasher` unit tests.
+- [ ] 6. Progress + Close-out; spec → `Done` on the branch before the merge.
 
 ## Acceptance criteria
 
 - [ ] AC1 — Build + tests green.
-- [ ] AC2 — Neon `dev` has the tables with snake_case columns; `sha256` unique; `conversations.tags` is `jsonb`.
-- [ ] AC3 — First run creates the admin with a hashed password; second run creates nothing.
-- [ ] AC4 — Updating a user sets `updated_at`.
+- [ ] AC2 — Neon `dev` has `users`, `documents`, `conversations`, `messages` with snake_case columns; `users.email` and `documents.sha256` unique; `conversations.tags` is `jsonb`.
+- [ ] AC3 — First run creates both demo users with hashed passwords; second run creates nothing.
+- [ ] AC4 — `PasswordHasher` verifies the right password and rejects a wrong one.
 
 ## Follow-ups
 
