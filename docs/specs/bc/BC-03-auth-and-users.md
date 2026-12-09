@@ -31,7 +31,7 @@ Cookie HttpOnly + SameSite=Lax; 401/403 as ProblemDetails (no redirects); inacti
 
 | Decision | Reason |
 | --- | --- |
-| Use cases use Identity's `UserManager` / `SignInManager` directly | No wrappers around framework APIs |
+| Built-in cookie authentication (`AddAuthentication().AddCookie()`), no Identity | Two roles only; portfolio project — keep it simple |
 | Validation inside the use case | No extra library for a handful of rules |
 | User-facing error messages in Spanish | KB language rules |
 

@@ -61,7 +61,7 @@ Admin nav: Chat + Documentos (+ Usuarios). User nav: Chat only.
 
 ## Auth
 
-- Login → Identity cookie from API.
+- Login → auth cookie from API.
 - `GET /api/auth/me` on boot / route enter.
 - Guards redirect anonymous → `/login`; non-admin → away from `/admin/*`.
 - Logout clears session via API.

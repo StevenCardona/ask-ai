@@ -28,7 +28,7 @@ An ASP.NET Core API (.NET 10) that:
 | Ingestion pipeline + document CRUD API | Fase 1 | Not started |
 | Chat RAG + response rules + Scalar/OpenAPI verification | Fase 1 | Not started |
 | Scanned PDFs (OCR) + `MinScore` calibration | Fase 2 | Not started |
-| Auth Identity (cookie, roles), seed admin, users API | Needed by frontend | Not started |
+| Auth (own users table, cookie, roles), seed users, users API | Needed by frontend | Not started |
 | Audio transcribe endpoint (ffmpeg + Whisper) | Needed by frontend voz | Not started |
 | SSE contract for chat progress | Needed by frontend | Not started |
 
