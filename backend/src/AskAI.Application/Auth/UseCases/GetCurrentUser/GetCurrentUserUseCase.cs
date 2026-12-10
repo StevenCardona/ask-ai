@@ -8,21 +8,21 @@ namespace AskAI.Application.Auth.UseCases.GetCurrentUser;
 /// Loads the authenticated user from the database. Also used on every request to check that the
 /// session still matches a real, active user.
 /// </summary>
-public sealed class GetCurrentUserUseCase(AppDbContext db)
+public sealed class GetCurrentUserUseCase(AppDbContext dbContext)
 {
-    public async Task<Result<GetCurrentUserOutput>> ExecuteAsync(Guid userId, CancellationToken ct)
+    public async Task<Result<GetCurrentUserOutput>> ExecuteAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var user = await db.Users
+        var currentUser = await dbContext.Users
             .AsNoTracking()
-            .Where(u => u.Id == userId && u.IsActive)
-            .Select(u => new GetCurrentUserOutput(u.Id, u.FullName, u.Email, u.PhoneNumber, u.Role))
-            .FirstOrDefaultAsync(ct);
+            .Where(user => user.Id == userId && user.IsActive)
+            .Select(user => new GetCurrentUserOutput(user.Id, user.FullName, user.Email, user.PhoneNumber, user.Role))
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (user is null)
+        if (currentUser is null)
         {
             return Error.Unauthorized("auth.session_invalid", "Tu sesión ya no es válida. Inicia sesión de nuevo.");
         }
 
-        return user;
+        return currentUser;
     }
 }

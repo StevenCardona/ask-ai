@@ -6,17 +6,24 @@ using Microsoft.EntityFrameworkCore;
 namespace AskAI.Application.Users.UseCases.GetUsers;
 
 /// <summary>Lists portal users (role User). Admin accounts are not part of this list.</summary>
-public sealed class GetUsersUseCase(AppDbContext db)
+public sealed class GetUsersUseCase(AppDbContext dbContext)
 {
-    public async Task<Result<IReadOnlyList<GetUsersOutput>>> ExecuteAsync(CancellationToken ct)
+    public async Task<Result<IReadOnlyList<GetUsersOutput>>> ExecuteAsync(CancellationToken cancellationToken)
     {
-        var users = await db.Users
+        var portalUsers = await dbContext.Users
             .AsNoTracking()
-            .Where(u => u.Role == UserRole.User)
-            .OrderBy(u => u.FullName)
-            .Select(u => new GetUsersOutput(u.Id, u.FullName, u.Email, u.PhoneNumber, u.IsActive, u.CreatedAt, u.UpdatedAt))
-            .ToListAsync(ct);
+            .Where(user => user.Role == UserRole.User)
+            .OrderBy(user => user.FullName)
+            .Select(user => new GetUsersOutput(
+                user.Id,
+                user.FullName,
+                user.Email,
+                user.PhoneNumber,
+                user.IsActive,
+                user.CreatedAt,
+                user.UpdatedAt))
+            .ToListAsync(cancellationToken);
 
-        return users;
+        return portalUsers;
     }
 }

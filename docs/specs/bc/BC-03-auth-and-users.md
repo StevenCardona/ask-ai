@@ -95,6 +95,7 @@ Deviations:
 
 - `Conversation.Tags` changed from `JsonDocument` to `string` (JSON text). The in-memory test provider does not support `JsonDocument`; the column is still `jsonb`, so no migration was needed (model snapshot updated). Same approach as `Message.SourcesJson`.
 - WebApi moved from one Minimal API file per endpoint to one controller per context, at the user's request (10 endpoint files + mapping helpers → `AuthController`, `UsersController`, `Shared/ApiController`). Full manual scenario re-run with the same results; `[ApiController]` also returns 400 for incomplete bodies.
+- Code style rules added at the user's request (braces always, no expression-bodied members, unambiguous names) and enforced in the build with `backend/.editorconfig` + `EnforceCodeStyleInBuild`. All existing code rewritten to comply; 18/18 tests and a login / roles smoke test still pass.
 - Logout has no use case: it only removes the cookie.
 - All endpoints require authentication by default (fallback policy); only login, `/health`, OpenAPI and Scalar opt out.
 - Minimum password length set to 8 characters (not defined in the KB).

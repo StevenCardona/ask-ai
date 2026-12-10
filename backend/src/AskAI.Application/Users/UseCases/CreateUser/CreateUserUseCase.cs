@@ -8,35 +8,37 @@ using Microsoft.EntityFrameworkCore;
 namespace AskAI.Application.Users.UseCases.CreateUser;
 
 /// <summary>Creates a portal user. The role is always <see cref="UserRole.User"/>: admins are never created through the API.</summary>
-public sealed class CreateUserUseCase(AppDbContext db)
+public sealed class CreateUserUseCase(AppDbContext dbContext)
 {
-    public async Task<Result<CreateUserOutput>> ExecuteAsync(Guid actorId, CreateUserInput input, CancellationToken ct)
+    public async Task<Result<CreateUserOutput>> ExecuteAsync(Guid actorId, CreateUserInput input, CancellationToken cancellationToken)
     {
-        var email = UserFields.NormalizeEmail(input.Email);
+        var normalizedEmail = UserFields.NormalizeEmail(input.Email);
 
-        if (UserFields.Validate(input.FullName, email, input.PhoneNumber, input.Password) is { } error)
+        var validationError = UserFields.Validate(input.FullName, normalizedEmail, input.PhoneNumber, input.Password);
+        if (validationError is not null)
         {
-            return error;
+            return validationError;
         }
 
-        if (await db.Users.AnyAsync(u => u.Email == email, ct))
+        var emailAlreadyExists = await dbContext.Users.AnyAsync(existingUser => existingUser.Email == normalizedEmail, cancellationToken);
+        if (emailAlreadyExists)
         {
             return Error.Conflict("user.email_taken", "Ya existe un usuario con ese correo.");
         }
 
-        var user = new User
+        var newUser = new User
         {
             FullName = input.FullName.Trim(),
-            Email = email,
+            Email = normalizedEmail,
             PasswordHash = PasswordHasher.Hash(input.Password),
             PhoneNumber = input.PhoneNumber.Trim(),
             Role = UserRole.User,
             CreatedById = actorId
         };
 
-        db.Users.Add(user);
-        await db.SaveChangesAsync(ct);
+        dbContext.Users.Add(newUser);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
-        return new CreateUserOutput(user.Id, user.FullName, user.Email, user.PhoneNumber, user.IsActive, user.CreatedAt);
+        return new CreateUserOutput(newUser.Id, newUser.FullName, newUser.Email, newUser.PhoneNumber, newUser.IsActive, newUser.CreatedAt);
     }
 }

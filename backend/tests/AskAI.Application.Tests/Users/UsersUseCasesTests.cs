@@ -16,106 +16,118 @@ public class UsersUseCasesTests
     [Fact]
     public async Task CreateUser_always_creates_a_portal_user_and_records_who_created_it()
     {
-        using var db = TestDb.Create();
-        var admin = db.AddUser(UserRole.Admin, "admin@test.dev");
+        using var dbContext = TestDb.Create();
+        var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
+        var createUserUseCase = new CreateUserUseCase(dbContext);
+        var input = new CreateUserInput("Ana", "Ana@Test.dev", "Password#1", "3001234567");
 
-        var result = await new CreateUserUseCase(db).ExecuteAsync(
-            admin.Id, new CreateUserInput("Ana", "Ana@Test.dev", "Password#1", "3001234567"), default);
+        var createResult = await createUserUseCase.ExecuteAsync(admin.Id, input, CancellationToken.None);
 
-        var created = db.Users.Single(u => u.Id == result.Value.Id);
-        Assert.Equal(UserRole.User, created.Role);
-        Assert.Equal("ana@test.dev", created.Email);
-        Assert.Equal(admin.Id, created.CreatedById);
-        Assert.True(PasswordHasher.Verify("Password#1", created.PasswordHash));
+        var createdUser = dbContext.Users.Single(user => user.Id == createResult.Value.Id);
+        Assert.Equal(UserRole.User, createdUser.Role);
+        Assert.Equal("ana@test.dev", createdUser.Email);
+        Assert.Equal(admin.Id, createdUser.CreatedById);
+        Assert.True(PasswordHasher.Verify("Password#1", createdUser.PasswordHash));
     }
 
     [Fact]
     public async Task CreateUser_rejects_a_duplicate_email_and_invalid_fields()
     {
-        using var db = TestDb.Create();
-        var admin = db.AddUser(UserRole.Admin, "admin@test.dev");
-        var useCase = new CreateUserUseCase(db);
+        using var dbContext = TestDb.Create();
+        var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
+        var createUserUseCase = new CreateUserUseCase(dbContext);
 
-        var duplicate = await useCase.ExecuteAsync(admin.Id, new CreateUserInput("Ana", "ADMIN@test.dev", "Password#1", "300"), default);
-        var badEmail = await useCase.ExecuteAsync(admin.Id, new CreateUserInput("Ana", "not-an-email", "Password#1", "300"), default);
-        var shortPassword = await useCase.ExecuteAsync(admin.Id, new CreateUserInput("Ana", "ana@test.dev", "short", "300"), default);
+        var duplicateEmailResult = await createUserUseCase.ExecuteAsync(
+            admin.Id, new CreateUserInput("Ana", "ADMIN@test.dev", "Password#1", "300"), CancellationToken.None);
+        var invalidEmailResult = await createUserUseCase.ExecuteAsync(
+            admin.Id, new CreateUserInput("Ana", "not-an-email", "Password#1", "300"), CancellationToken.None);
+        var shortPasswordResult = await createUserUseCase.ExecuteAsync(
+            admin.Id, new CreateUserInput("Ana", "ana@test.dev", "short", "300"), CancellationToken.None);
 
-        Assert.Equal(ErrorType.Conflict, duplicate.Error!.Type);
-        Assert.Equal(ErrorType.Validation, badEmail.Error!.Type);
-        Assert.Equal(ErrorType.Validation, shortPassword.Error!.Type);
+        Assert.Equal(ErrorType.Conflict, duplicateEmailResult.Error!.Type);
+        Assert.Equal(ErrorType.Validation, invalidEmailResult.Error!.Type);
+        Assert.Equal(ErrorType.Validation, shortPasswordResult.Error!.Type);
     }
 
     [Fact]
     public async Task GetUsers_lists_only_portal_users()
     {
-        using var db = TestDb.Create();
-        db.AddUser(UserRole.Admin, "admin@test.dev");
-        db.AddUser(UserRole.User, "ana@test.dev");
+        using var dbContext = TestDb.Create();
+        dbContext.AddUser(UserRole.Admin, "admin@test.dev");
+        dbContext.AddUser(UserRole.User, "ana@test.dev");
+        var getUsersUseCase = new GetUsersUseCase(dbContext);
 
-        var result = await new GetUsersUseCase(db).ExecuteAsync(default);
+        var usersResult = await getUsersUseCase.ExecuteAsync(CancellationToken.None);
 
-        Assert.Equal("ana@test.dev", Assert.Single(result.Value).Email);
+        var onlyListedUser = Assert.Single(usersResult.Value);
+        Assert.Equal("ana@test.dev", onlyListedUser.Email);
     }
 
     [Fact]
     public async Task UpdateUser_changes_data_keeps_password_when_null_and_records_who_updated_it()
     {
-        using var db = TestDb.Create();
-        var admin = db.AddUser(UserRole.Admin, "admin@test.dev");
-        var user = db.AddUser(UserRole.User, "ana@test.dev");
+        using var dbContext = TestDb.Create();
+        var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
+        var portalUser = dbContext.AddUser(UserRole.User, "ana@test.dev");
+        var updateUserUseCase = new UpdateUserUseCase(dbContext);
+        var input = new UpdateUserInput("Ana María", "ana.maria@test.dev", "3009999999", Password: null);
 
-        var result = await new UpdateUserUseCase(db).ExecuteAsync(
-            admin.Id, user.Id, new UpdateUserInput("Ana María", "ana.maria@test.dev", "3009999999", null), default);
+        var updateResult = await updateUserUseCase.ExecuteAsync(admin.Id, portalUser.Id, input, CancellationToken.None);
 
-        Assert.True(result.IsSuccess);
-        Assert.Equal("Ana María", user.FullName);
-        Assert.Equal(admin.Id, user.UpdatedById);
-        Assert.NotNull(user.UpdatedAt);
-        Assert.True(PasswordHasher.Verify(TestDb.Password, user.PasswordHash));
+        Assert.True(updateResult.IsSuccess);
+        Assert.Equal("Ana María", portalUser.FullName);
+        Assert.Equal(admin.Id, portalUser.UpdatedById);
+        Assert.NotNull(portalUser.UpdatedAt);
+        Assert.True(PasswordHasher.Verify(TestDb.Password, portalUser.PasswordHash));
     }
 
     [Fact]
     public async Task UpdateUserStatus_deactivates_a_portal_user()
     {
-        using var db = TestDb.Create();
-        var admin = db.AddUser(UserRole.Admin, "admin@test.dev");
-        var user = db.AddUser(UserRole.User, "ana@test.dev");
+        using var dbContext = TestDb.Create();
+        var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
+        var portalUser = dbContext.AddUser(UserRole.User, "ana@test.dev");
+        var updateUserStatusUseCase = new UpdateUserStatusUseCase(dbContext);
 
-        var result = await new UpdateUserStatusUseCase(db).ExecuteAsync(admin.Id, user.Id, new UpdateUserStatusInput(false), default);
+        var updateStatusResult = await updateUserStatusUseCase.ExecuteAsync(
+            admin.Id, portalUser.Id, new UpdateUserStatusInput(IsActive: false), CancellationToken.None);
 
-        Assert.True(result.IsSuccess);
-        Assert.False(user.IsActive);
-        Assert.Equal(admin.Id, user.UpdatedById);
+        Assert.True(updateStatusResult.IsSuccess);
+        Assert.False(portalUser.IsActive);
+        Assert.Equal(admin.Id, portalUser.UpdatedById);
     }
 
     [Fact]
     public async Task DeleteUser_removes_a_portal_user()
     {
-        using var db = TestDb.Create();
-        var admin = db.AddUser(UserRole.Admin, "admin@test.dev");
-        var user = db.AddUser(UserRole.User, "ana@test.dev");
+        using var dbContext = TestDb.Create();
+        var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
+        var portalUser = dbContext.AddUser(UserRole.User, "ana@test.dev");
+        var deleteUserUseCase = new DeleteUserUseCase(dbContext, NullLogger<DeleteUserUseCase>.Instance);
 
-        var result = await new DeleteUserUseCase(db, NullLogger<DeleteUserUseCase>.Instance).ExecuteAsync(admin.Id, user.Id, default);
+        var deleteResult = await deleteUserUseCase.ExecuteAsync(admin.Id, portalUser.Id, CancellationToken.None);
 
-        Assert.True(result.IsSuccess);
-        Assert.DoesNotContain(db.Users, u => u.Id == user.Id);
+        Assert.True(deleteResult.IsSuccess);
+        Assert.DoesNotContain(dbContext.Users, user => user.Id == portalUser.Id);
     }
 
     [Fact]
     public async Task Admin_accounts_cannot_be_updated_deactivated_or_deleted()
     {
-        using var db = TestDb.Create();
-        var admin = db.AddUser(UserRole.Admin, "admin@test.dev");
-        var otherAdmin = db.AddUser(UserRole.Admin, "other.admin@test.dev");
+        using var dbContext = TestDb.Create();
+        var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
+        var otherAdmin = dbContext.AddUser(UserRole.Admin, "other.admin@test.dev");
 
-        var update = await new UpdateUserUseCase(db).ExecuteAsync(
-            admin.Id, otherAdmin.Id, new UpdateUserInput("X", "x@test.dev", "300", null), default);
-        var deactivate = await new UpdateUserStatusUseCase(db).ExecuteAsync(admin.Id, otherAdmin.Id, new UpdateUserStatusInput(false), default);
-        var delete = await new DeleteUserUseCase(db, NullLogger<DeleteUserUseCase>.Instance).ExecuteAsync(admin.Id, otherAdmin.Id, default);
+        var updateResult = await new UpdateUserUseCase(dbContext).ExecuteAsync(
+            admin.Id, otherAdmin.Id, new UpdateUserInput("X", "x@test.dev", "300", Password: null), CancellationToken.None);
+        var updateStatusResult = await new UpdateUserStatusUseCase(dbContext).ExecuteAsync(
+            admin.Id, otherAdmin.Id, new UpdateUserStatusInput(IsActive: false), CancellationToken.None);
+        var deleteResult = await new DeleteUserUseCase(dbContext, NullLogger<DeleteUserUseCase>.Instance).ExecuteAsync(
+            admin.Id, otherAdmin.Id, CancellationToken.None);
 
-        Assert.Equal(ErrorType.Forbidden, update.Error!.Type);
-        Assert.Equal(ErrorType.Forbidden, deactivate.Error!.Type);
-        Assert.Equal(ErrorType.Forbidden, delete.Error!.Type);
+        Assert.Equal(ErrorType.Forbidden, updateResult.Error!.Type);
+        Assert.Equal(ErrorType.Forbidden, updateStatusResult.Error!.Type);
+        Assert.Equal(ErrorType.Forbidden, deleteResult.Error!.Type);
         Assert.True(otherAdmin.IsActive);
     }
 }

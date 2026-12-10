@@ -11,9 +11,9 @@ namespace AskAI.Application.Shared.Helpers;
 /// </summary>
 public static class PortalUsers
 {
-    public static async Task<Result<User>> FindForManagementAsync(this AppDbContext db, Guid userId, CancellationToken ct)
+    public static async Task<Result<User>> FindForManagementAsync(this AppDbContext dbContext, Guid userId, CancellationToken cancellationToken)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        var user = await dbContext.Users.FirstOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken);
 
         if (user is null)
         {

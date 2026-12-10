@@ -27,14 +27,25 @@ public static class CookieAuth
                 options.SlidingExpiration = true;
 
                 // An API answers with status codes, never with redirects to a login page.
-                options.Events.OnRedirectToLogin = context => SetStatus(context.Response, StatusCodes.Status401Unauthorized);
-                options.Events.OnRedirectToAccessDenied = context => SetStatus(context.Response, StatusCodes.Status403Forbidden);
-                options.Events.OnValidatePrincipal = ValidateAgainstDatabaseAsync;
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    return SetStatusCode(context.Response, StatusCodes.Status401Unauthorized);
+                };
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    return SetStatusCode(context.Response, StatusCodes.Status403Forbidden);
+                };
+                options.Events.OnValidatePrincipal = ValidateSessionAgainstDatabaseAsync;
             });
 
+        var authenticatedUserPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-            .AddPolicy(AdminPolicy, policy => policy.RequireRole(nameof(UserRole.Admin)));
+            .SetFallbackPolicy(authenticatedUserPolicy)
+            .AddPolicy(AdminPolicy, policy =>
+            {
+                policy.RequireRole(nameof(UserRole.Admin));
+            });
 
         return services;
     }
@@ -43,28 +54,33 @@ public static class CookieAuth
     {
         Claim[] claims =
         [
-            new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Role, role.ToString())
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+            new Claim(ClaimTypes.Role, role.ToString())
         ];
 
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        return new ClaimsPrincipal(identity);
     }
 
     /// <summary>Id of the authenticated user. Only call it on endpoints that require authentication.</summary>
-    public static Guid GetUserId(this ClaimsPrincipal principal) =>
-        Guid.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
-    private static async Task ValidateAgainstDatabaseAsync(CookieValidatePrincipalContext context)
+    public static Guid GetUserId(this ClaimsPrincipal principal)
     {
-        var idClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userIdClaim = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Guid.Parse(userIdClaim!);
+    }
+
+    private static async Task ValidateSessionAgainstDatabaseAsync(CookieValidatePrincipalContext context)
+    {
+        var userIdClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
         var roleClaim = context.Principal?.FindFirstValue(ClaimTypes.Role);
 
-        if (Guid.TryParse(idClaim, out var userId))
+        if (Guid.TryParse(userIdClaim, out var userId))
         {
-            var getCurrentUser = context.HttpContext.RequestServices.GetRequiredService<GetCurrentUserUseCase>();
-            var result = await getCurrentUser.ExecuteAsync(userId, context.HttpContext.RequestAborted);
+            var getCurrentUserUseCase = context.HttpContext.RequestServices.GetRequiredService<GetCurrentUserUseCase>();
+            var currentUserResult = await getCurrentUserUseCase.ExecuteAsync(userId, context.HttpContext.RequestAborted);
 
-            if (result.IsSuccess && result.Value.Role.ToString() == roleClaim)
+            var sessionMatchesDatabase = currentUserResult.IsSuccess && currentUserResult.Value.Role.ToString() == roleClaim;
+            if (sessionMatchesDatabase)
             {
                 return;
             }
@@ -74,7 +90,7 @@ public static class CookieAuth
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     }
 
-    private static Task SetStatus(HttpResponse response, int statusCode)
+    private static Task SetStatusCode(HttpResponse response, int statusCode)
     {
         response.StatusCode = statusCode;
         return Task.CompletedTask;

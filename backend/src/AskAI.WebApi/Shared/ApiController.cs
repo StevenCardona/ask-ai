@@ -12,13 +12,30 @@ namespace AskAI.WebApi.Shared;
 public abstract class ApiController : ControllerBase
 {
     /// <summary>Id of the authenticated user. Available on every endpoint that requires authentication.</summary>
-    protected Guid CurrentUserId => User.GetUserId();
+    protected Guid CurrentUserId
+    {
+        get { return User.GetUserId(); }
+    }
 
-    protected IActionResult FromResult<T>(Result<T> result) =>
-        result.IsSuccess ? Ok(result.Value) : ErrorResult(result.Error!);
+    protected IActionResult FromResult<T>(Result<T> result)
+    {
+        if (!result.IsSuccess)
+        {
+            return ErrorResult(result.Error!);
+        }
 
-    protected IActionResult FromResult(Result result) =>
-        result.IsSuccess ? NoContent() : ErrorResult(result.Error!);
+        return Ok(result.Value);
+    }
+
+    protected IActionResult FromResult(Result result)
+    {
+        if (!result.IsSuccess)
+        {
+            return ErrorResult(result.Error!);
+        }
+
+        return NoContent();
+    }
 
     protected IActionResult ErrorResult(Error error)
     {
@@ -32,9 +49,9 @@ public abstract class ApiController : ControllerBase
             _ => StatusCodes.Status500InternalServerError
         };
 
-        var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, statusCode, detail: error.Message);
-        problem.Extensions["code"] = error.Code;
+        var problemDetails = ProblemDetailsFactory.CreateProblemDetails(HttpContext, statusCode, detail: error.Message);
+        problemDetails.Extensions["code"] = error.Code;
 
-        return new ObjectResult(problem) { StatusCode = statusCode };
+        return new ObjectResult(problemDetails) { StatusCode = statusCode };
     }
 }

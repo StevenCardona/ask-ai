@@ -6,31 +6,35 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AskAI.Application.Users.UseCases.UpdateUser;
 
-public sealed class UpdateUserUseCase(AppDbContext db)
+public sealed class UpdateUserUseCase(AppDbContext dbContext)
 {
-    public async Task<Result> ExecuteAsync(Guid actorId, Guid userId, UpdateUserInput input, CancellationToken ct)
+    public async Task<Result> ExecuteAsync(Guid actorId, Guid userId, UpdateUserInput input, CancellationToken cancellationToken)
     {
-        var email = UserFields.NormalizeEmail(input.Email);
+        var normalizedEmail = UserFields.NormalizeEmail(input.Email);
 
-        if (UserFields.Validate(input.FullName, email, input.PhoneNumber, input.Password) is { } error)
+        var validationError = UserFields.Validate(input.FullName, normalizedEmail, input.PhoneNumber, input.Password);
+        if (validationError is not null)
         {
-            return error;
+            return validationError;
         }
 
-        var found = await db.FindForManagementAsync(userId, ct);
-        if (!found.IsSuccess)
+        var userResult = await dbContext.FindForManagementAsync(userId, cancellationToken);
+        if (!userResult.IsSuccess)
         {
-            return found.Error!;
+            return userResult.Error!;
         }
 
-        if (await db.Users.AnyAsync(u => u.Email == email && u.Id != userId, ct))
+        var emailUsedByAnotherUser = await dbContext.Users.AnyAsync(
+            existingUser => existingUser.Email == normalizedEmail && existingUser.Id != userId,
+            cancellationToken);
+        if (emailUsedByAnotherUser)
         {
             return Error.Conflict("user.email_taken", "Ya existe un usuario con ese correo.");
         }
 
-        var user = found.Value;
+        var user = userResult.Value;
         user.FullName = input.FullName.Trim();
-        user.Email = email;
+        user.Email = normalizedEmail;
         user.PhoneNumber = input.PhoneNumber.Trim();
         user.UpdatedById = actorId;
 
@@ -39,7 +43,7 @@ public sealed class UpdateUserUseCase(AppDbContext db)
             user.PasswordHash = PasswordHasher.Hash(input.Password);
         }
 
-        await db.SaveChangesAsync(ct);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
 }

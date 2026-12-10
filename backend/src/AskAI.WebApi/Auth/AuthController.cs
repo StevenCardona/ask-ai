@@ -9,20 +9,24 @@ using Microsoft.AspNetCore.Mvc;
 namespace AskAI.WebApi.Auth;
 
 [Route("api/auth")]
-public sealed class AuthController(LoginUseCase login, GetCurrentUserUseCase getCurrentUser) : ApiController
+public sealed class AuthController(
+    LoginUseCase loginUseCase,
+    GetCurrentUserUseCase getCurrentUserUseCase) : ApiController
 {
     [HttpPost("login")]
     [AllowAnonymous]
-    public async Task<IActionResult> Login(LoginInput input, CancellationToken ct)
+    public async Task<IActionResult> Login(LoginInput input, CancellationToken cancellationToken)
     {
-        var result = await login.ExecuteAsync(input, ct);
-        if (!result.IsSuccess)
+        var loginResult = await loginUseCase.ExecuteAsync(input, cancellationToken);
+        if (!loginResult.IsSuccess)
         {
-            return ErrorResult(result.Error!);
+            return ErrorResult(loginResult.Error!);
         }
 
-        await HttpContext.SignInAsync(CookieAuth.CreatePrincipal(result.Value.Id, result.Value.Role));
-        return Ok(result.Value);
+        var principal = CookieAuth.CreatePrincipal(loginResult.Value.Id, loginResult.Value.Role);
+        await HttpContext.SignInAsync(principal);
+
+        return Ok(loginResult.Value);
     }
 
     /// <summary>Only removes the cookie, so it has no use case.</summary>
@@ -34,6 +38,9 @@ public sealed class AuthController(LoginUseCase login, GetCurrentUserUseCase get
     }
 
     [HttpGet("me")]
-    public async Task<IActionResult> GetCurrentUser(CancellationToken ct) =>
-        FromResult(await getCurrentUser.ExecuteAsync(CurrentUserId, ct));
+    public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken)
+    {
+        var currentUserResult = await getCurrentUserUseCase.ExecuteAsync(CurrentUserId, cancellationToken);
+        return FromResult(currentUserResult);
+    }
 }

@@ -11,31 +11,38 @@ DotNetEnv.Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
-var databaseConnection = builder.Configuration.GetConnectionString("Database")
+var databaseConnectionString = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Missing configuration 'ConnectionStrings:Database'.");
 
-builder.Services.AddSerilog(logger => logger
-    .ReadFrom.Configuration(builder.Configuration)
-    .WriteTo.Console()
-    .WriteTo.File("logs/askai-.log", rollingInterval: RollingInterval.Day));
+builder.Services.AddSerilog(loggerConfiguration =>
+{
+    loggerConfiguration
+        .ReadFrom.Configuration(builder.Configuration)
+        .WriteTo.Console()
+        .WriteTo.File("logs/askai-.log", rollingInterval: RollingInterval.Day);
+});
 
-builder.Services.AddDatabase(databaseConnection);
+builder.Services.AddDatabase(databaseConnectionString);
 builder.Services.AddApplication();
 builder.Services.AddCookieAuth();
 builder.Services.AddControllers()
-    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(jsonOptions =>
+    {
+        jsonOptions.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks()
-    .AddNpgSql(databaseConnection, name: "database");
+    .AddNpgSql(databaseConnectionString, name: "database");
 
 var app = builder.Build();
 
-await using (var scope = app.Services.CreateAsyncScope())
+await using (var startupScope = app.Services.CreateAsyncScope())
 {
-    await scope.ServiceProvider.GetRequiredService<UserSeeder>().SeedAsync(
-        admin: app.Configuration.GetSection("Seed:Admin").Get<SeedUser>(),
-        user: app.Configuration.GetSection("Seed:User").Get<SeedUser>());
+    var userSeeder = startupScope.ServiceProvider.GetRequiredService<UserSeeder>();
+    await userSeeder.SeedAsync(
+        adminSeed: app.Configuration.GetSection("Seed:Admin").Get<SeedUser>(),
+        userSeed: app.Configuration.GetSection("Seed:User").Get<SeedUser>());
 }
 
 app.UseExceptionHandler();

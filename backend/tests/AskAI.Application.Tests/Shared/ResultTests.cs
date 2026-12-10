@@ -21,7 +21,7 @@ public class ResultTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorType.NotFound, result.Error!.Type);
-        Assert.Throws<InvalidOperationException>(() => result.Value);
+        Assert.Throws<InvalidOperationException>(() => { _ = result.Value; });
     }
 
     [Fact]

@@ -5,21 +5,21 @@ using AskAI.Database;
 namespace AskAI.Application.Users.UseCases.UpdateUserStatus;
 
 /// <summary>Activates or deactivates a portal user. A deactivated user loses its session on the next request.</summary>
-public sealed class UpdateUserStatusUseCase(AppDbContext db)
+public sealed class UpdateUserStatusUseCase(AppDbContext dbContext)
 {
-    public async Task<Result> ExecuteAsync(Guid actorId, Guid userId, UpdateUserStatusInput input, CancellationToken ct)
+    public async Task<Result> ExecuteAsync(Guid actorId, Guid userId, UpdateUserStatusInput input, CancellationToken cancellationToken)
     {
-        var found = await db.FindForManagementAsync(userId, ct);
-        if (!found.IsSuccess)
+        var userResult = await dbContext.FindForManagementAsync(userId, cancellationToken);
+        if (!userResult.IsSuccess)
         {
-            return found.Error!;
+            return userResult.Error!;
         }
 
-        var user = found.Value;
+        var user = userResult.Value;
         user.IsActive = input.IsActive;
         user.UpdatedById = actorId;
 
-        await db.SaveChangesAsync(ct);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
 }

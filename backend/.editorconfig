@@ -1,0 +1,40 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{csproj,props,slnx,json}]
+indent_size = 2
+
+[*.cs]
+# Braces always: every if / else / for / foreach / while / using has a block.
+csharp_prefer_braces = true:warning
+
+# No expression-bodied members (=>): methods, constructors, properties, accessors, operators always use braces.
+csharp_style_expression_bodied_methods = false:warning
+csharp_style_expression_bodied_constructors = false:warning
+csharp_style_expression_bodied_operators = false:warning
+csharp_style_expression_bodied_conversion_operators = false:warning
+csharp_style_expression_bodied_properties = false:warning
+csharp_style_expression_bodied_indexers = false:warning
+csharp_style_expression_bodied_accessors = false:warning
+csharp_style_expression_bodied_local_functions = false:warning
+
+# Lambdas stay as they are: EF Core / LINQ queries need expression lambdas (u => u.Email == email).
+csharp_style_expression_bodied_lambdas = true:none
+
+# One namespace per file, file-scoped.
+csharp_style_namespace_declarations = file_scoped:warning
+
+# Explicit, readable code.
+dotnet_style_qualification_for_field = false:warning
+csharp_style_var_when_type_is_apparent = true:none
+
+# EF Core generated migrations are not hand-written code.
+[**/Migrations/**.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

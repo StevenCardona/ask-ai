@@ -8,38 +8,40 @@ namespace AskAI.Database.Users;
 public sealed record SeedUser(string FullName, string Email, string Password, string PhoneNumber);
 
 /// <summary>Creates the demo admin and demo user if their email does not exist yet. Safe to run on every startup.</summary>
-public sealed class UserSeeder(AppDbContext db, ILogger<UserSeeder> logger)
+public sealed class UserSeeder(AppDbContext dbContext, ILogger<UserSeeder> logger)
 {
-    public async Task SeedAsync(SeedUser? admin, SeedUser? user, CancellationToken ct = default)
+    public async Task SeedAsync(SeedUser? adminSeed, SeedUser? userSeed, CancellationToken cancellationToken = default)
     {
-        await AddIfMissingAsync(admin, UserRole.Admin, ct);
-        await AddIfMissingAsync(user, UserRole.User, ct);
-        await db.SaveChangesAsync(ct);
+        await AddIfMissingAsync(adminSeed, UserRole.Admin, cancellationToken);
+        await AddIfMissingAsync(userSeed, UserRole.User, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task AddIfMissingAsync(SeedUser? seed, UserRole role, CancellationToken ct)
+    private async Task AddIfMissingAsync(SeedUser? seedUser, UserRole role, CancellationToken cancellationToken)
     {
-        if (seed is null)
+        if (seedUser is null)
         {
             logger.LogWarning("Seed {Role} user is not configured; skipping.", role);
             return;
         }
 
-        var email = seed.Email.Trim().ToLowerInvariant();
-        if (await db.Users.AnyAsync(u => u.Email == email, ct))
+        var normalizedEmail = seedUser.Email.Trim().ToLowerInvariant();
+        var emailAlreadyExists = await dbContext.Users.AnyAsync(existingUser => existingUser.Email == normalizedEmail, cancellationToken);
+
+        if (emailAlreadyExists)
         {
             return;
         }
 
-        db.Users.Add(new User
+        dbContext.Users.Add(new User
         {
-            FullName = seed.FullName,
-            Email = email,
-            PasswordHash = PasswordHasher.Hash(seed.Password),
-            PhoneNumber = seed.PhoneNumber,
+            FullName = seedUser.FullName,
+            Email = normalizedEmail,
+            PasswordHash = PasswordHasher.Hash(seedUser.Password),
+            PhoneNumber = seedUser.PhoneNumber,
             Role = role
         });
 
-        logger.LogInformation("Seeded {Role} user {Email}.", role, email);
+        logger.LogInformation("Seeded {Role} user {Email}.", role, normalizedEmail);
     }
 }

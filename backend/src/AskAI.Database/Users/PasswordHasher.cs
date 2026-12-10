@@ -8,31 +8,31 @@ namespace AskAI.Database.Users;
 /// </summary>
 public static class PasswordHasher
 {
-    private const int SaltSize = 16;
-    private const int HashSize = 32;
+    private const int SaltSizeInBytes = 16;
+    private const int HashSizeInBytes = 32;
     private const int Iterations = 600_000; // OWASP recommendation for PBKDF2-SHA256
-    private static readonly HashAlgorithmName Algorithm = HashAlgorithmName.SHA256;
+    private static readonly HashAlgorithmName HashAlgorithm = HashAlgorithmName.SHA256;
 
     public static string Hash(string password)
     {
-        var salt = RandomNumberGenerator.GetBytes(SaltSize);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, Algorithm, HashSize);
+        var salt = RandomNumberGenerator.GetBytes(SaltSizeInBytes);
+        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithm, HashSizeInBytes);
 
         return $"{Iterations}.{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
     }
 
-    public static bool Verify(string password, string passwordHash)
+    public static bool Verify(string password, string storedPasswordHash)
     {
-        var parts = passwordHash.Split('.');
-        if (parts.Length != 3 || !int.TryParse(parts[0], out var iterations))
+        var hashParts = storedPasswordHash.Split('.');
+        if (hashParts.Length != 3 || !int.TryParse(hashParts[0], out var storedIterations))
         {
             return false;
         }
 
-        var salt = Convert.FromBase64String(parts[1]);
-        var expected = Convert.FromBase64String(parts[2]);
-        var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, Algorithm, expected.Length);
+        var storedSalt = Convert.FromBase64String(hashParts[1]);
+        var storedHash = Convert.FromBase64String(hashParts[2]);
+        var computedHash = Rfc2898DeriveBytes.Pbkdf2(password, storedSalt, storedIterations, HashAlgorithm, storedHash.Length);
 
-        return CryptographicOperations.FixedTimeEquals(actual, expected);
+        return CryptographicOperations.FixedTimeEquals(computedHash, storedHash);
     }
 }

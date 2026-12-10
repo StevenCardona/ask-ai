@@ -116,6 +116,10 @@ AskAI.Application/
 ## 7. Conventions
 
 - English for identifiers, files, tables, routes, config keys, logs, comments, commits. Spanish only for text the end user sees.
+- **Braces always.** Every class, method, constructor, property accessor and every `if` / `else` / `for` / `foreach` / `while` / `using` has a block with `{ }`. No expression-bodied members (`=>`). Only exception: lambdas, because EF Core / LINQ queries need them (`user => user.Email == email`).
+- **Names are never ambiguous.** Full, descriptive names for classes, methods, variables and parameters: `dbContext`, `cancellationToken`, `normalizedEmail`, `userResult` — never `db`, `ct`, `x`, `u`, `tmp`. Lambda parameters name the thing (`user => …`, `document => …`).
+- Correct indentation: 4 spaces in C#, 2 in JSON / csproj.
+- These style rules are enforced by `backend/.editorconfig` + `EnforceCodeStyleInBuild`: breaking them fails the build.
 - Nullable on, warnings as errors, file-scoped namespaces, async with `CancellationToken`.
 - Namespaces follow folders. Tables/columns snake_case.
 - No external AI APIs — LM-Kit only.

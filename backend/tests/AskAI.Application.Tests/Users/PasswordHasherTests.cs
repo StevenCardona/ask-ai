@@ -7,20 +7,20 @@ public class PasswordHasherTests
     [Fact]
     public void Verify_accepts_the_right_password_and_rejects_a_wrong_one()
     {
-        var hash = PasswordHasher.Hash("Correct#Password1");
+        var passwordHash = PasswordHasher.Hash("Correct#Password1");
 
-        Assert.True(PasswordHasher.Verify("Correct#Password1", hash));
-        Assert.False(PasswordHasher.Verify("wrong-password", hash));
+        Assert.True(PasswordHasher.Verify("Correct#Password1", passwordHash));
+        Assert.False(PasswordHasher.Verify("wrong-password", passwordHash));
     }
 
     [Fact]
     public void Hash_never_contains_the_password_and_uses_a_new_salt_each_time()
     {
-        var first = PasswordHasher.Hash("Correct#Password1");
-        var second = PasswordHasher.Hash("Correct#Password1");
+        var firstHash = PasswordHasher.Hash("Correct#Password1");
+        var secondHash = PasswordHasher.Hash("Correct#Password1");
 
-        Assert.DoesNotContain("Correct#Password1", first);
-        Assert.NotEqual(first, second);
+        Assert.DoesNotContain("Correct#Password1", firstHash);
+        Assert.NotEqual(firstHash, secondHash);
     }
 
     [Fact]

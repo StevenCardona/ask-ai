@@ -6,12 +6,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AskAI.Application.Auth.UseCases.Login;
 
-public sealed class LoginUseCase(AppDbContext db)
+public sealed class LoginUseCase(AppDbContext dbContext)
 {
-    public async Task<Result<LoginOutput>> ExecuteAsync(LoginInput input, CancellationToken ct)
+    public async Task<Result<LoginOutput>> ExecuteAsync(LoginInput input, CancellationToken cancellationToken)
     {
-        var email = UserFields.NormalizeEmail(input.Email);
-        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email, ct);
+        var normalizedEmail = UserFields.NormalizeEmail(input.Email);
+        var user = await dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.Email == normalizedEmail, cancellationToken);
 
         // Same message for every failure: never reveal whether the email exists or the account is inactive.
         if (user is null || !user.IsActive || !PasswordHasher.Verify(input.Password, user.PasswordHash))

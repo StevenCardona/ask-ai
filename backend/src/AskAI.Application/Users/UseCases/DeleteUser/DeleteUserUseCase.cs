@@ -6,20 +6,21 @@ using Microsoft.Extensions.Logging;
 namespace AskAI.Application.Users.UseCases.DeleteUser;
 
 /// <summary>Permanently deletes a portal user and its conversations. The row is gone, so the actor is kept in the logs.</summary>
-public sealed class DeleteUserUseCase(AppDbContext db, ILogger<DeleteUserUseCase> logger)
+public sealed class DeleteUserUseCase(AppDbContext dbContext, ILogger<DeleteUserUseCase> logger)
 {
-    public async Task<Result> ExecuteAsync(Guid actorId, Guid userId, CancellationToken ct)
+    public async Task<Result> ExecuteAsync(Guid actorId, Guid userId, CancellationToken cancellationToken)
     {
-        var found = await db.FindForManagementAsync(userId, ct);
-        if (!found.IsSuccess)
+        var userResult = await dbContext.FindForManagementAsync(userId, cancellationToken);
+        if (!userResult.IsSuccess)
         {
-            return found.Error!;
+            return userResult.Error!;
         }
 
-        db.Users.Remove(found.Value);
-        await db.SaveChangesAsync(ct);
+        var user = userResult.Value;
+        dbContext.Users.Remove(user);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation("User {ActorId} deleted user {UserId} ({Email}).", actorId, userId, found.Value.Email);
+        logger.LogInformation("User {ActorId} deleted user {UserId} ({Email}).", actorId, userId, user.Email);
         return Result.Success();
     }
 }

@@ -14,35 +14,49 @@ namespace AskAI.WebApi.Users;
 [Route("api/users")]
 [Authorize(Policy = CookieAuth.AdminPolicy)]
 public sealed class UsersController(
-    GetUsersUseCase getUsers,
-    CreateUserUseCase createUser,
-    UpdateUserUseCase updateUser,
-    UpdateUserStatusUseCase updateUserStatus,
-    DeleteUserUseCase deleteUser) : ApiController
+    GetUsersUseCase getUsersUseCase,
+    CreateUserUseCase createUserUseCase,
+    UpdateUserUseCase updateUserUseCase,
+    UpdateUserStatusUseCase updateUserStatusUseCase,
+    DeleteUserUseCase deleteUserUseCase) : ApiController
 {
     [HttpGet]
-    public async Task<IActionResult> GetUsers(CancellationToken ct) =>
-        FromResult(await getUsers.ExecuteAsync(ct));
+    public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
+    {
+        var usersResult = await getUsersUseCase.ExecuteAsync(cancellationToken);
+        return FromResult(usersResult);
+    }
 
     [HttpPost]
-    public async Task<IActionResult> CreateUser(CreateUserInput input, CancellationToken ct)
+    public async Task<IActionResult> CreateUser(CreateUserInput input, CancellationToken cancellationToken)
     {
-        var result = await createUser.ExecuteAsync(CurrentUserId, input, ct);
+        var createResult = await createUserUseCase.ExecuteAsync(CurrentUserId, input, cancellationToken);
+        if (!createResult.IsSuccess)
+        {
+            return ErrorResult(createResult.Error!);
+        }
 
-        return result.IsSuccess
-            ? Created($"/api/users/{result.Value.Id}", result.Value)
-            : ErrorResult(result.Error!);
+        return Created($"/api/users/{createResult.Value.Id}", createResult.Value);
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<IActionResult> UpdateUser(Guid id, UpdateUserInput input, CancellationToken ct) =>
-        FromResult(await updateUser.ExecuteAsync(CurrentUserId, id, input, ct));
+    public async Task<IActionResult> UpdateUser(Guid id, UpdateUserInput input, CancellationToken cancellationToken)
+    {
+        var updateResult = await updateUserUseCase.ExecuteAsync(CurrentUserId, id, input, cancellationToken);
+        return FromResult(updateResult);
+    }
 
     [HttpPatch("{id:guid}/status")]
-    public async Task<IActionResult> UpdateUserStatus(Guid id, UpdateUserStatusInput input, CancellationToken ct) =>
-        FromResult(await updateUserStatus.ExecuteAsync(CurrentUserId, id, input, ct));
+    public async Task<IActionResult> UpdateUserStatus(Guid id, UpdateUserStatusInput input, CancellationToken cancellationToken)
+    {
+        var updateStatusResult = await updateUserStatusUseCase.ExecuteAsync(CurrentUserId, id, input, cancellationToken);
+        return FromResult(updateStatusResult);
+    }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> DeleteUser(Guid id, CancellationToken ct) =>
-        FromResult(await deleteUser.ExecuteAsync(CurrentUserId, id, ct));
+    public async Task<IActionResult> DeleteUser(Guid id, CancellationToken cancellationToken)
+    {
+        var deleteResult = await deleteUserUseCase.ExecuteAsync(CurrentUserId, id, cancellationToken);
+        return FromResult(deleteResult);
+    }
 }

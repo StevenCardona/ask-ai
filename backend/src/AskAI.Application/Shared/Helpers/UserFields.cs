@@ -8,7 +8,10 @@ public static class UserFields
 {
     public const int MinPasswordLength = 8;
 
-    public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+    public static string NormalizeEmail(string email)
+    {
+        return email.Trim().ToLowerInvariant();
+    }
 
     /// <summary>Returns a validation error, or null when every field is valid. A null password means "not changing it".</summary>
     public static Error? Validate(string fullName, string email, string phoneNumber, string? password)
