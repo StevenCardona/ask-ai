@@ -1,5 +1,11 @@
 using AskAI.Application.Auth.UseCases.GetCurrentUser;
 using AskAI.Application.Auth.UseCases.Login;
+using AskAI.Application.Chat.UseCases.AskQuestion;
+using AskAI.Application.Chat.UseCases.DeleteAllConversations;
+using AskAI.Application.Chat.UseCases.DeleteConversation;
+using AskAI.Application.Chat.UseCases.GetConversationMessages;
+using AskAI.Application.Chat.UseCases.GetConversations;
+using AskAI.Application.Chat.UseCases.UpdateConversation;
 using AskAI.Application.Documents.UseCases.CleanUpIncompleteUploads;
 using AskAI.Application.Documents.UseCases.DeleteDocument;
 using AskAI.Application.Documents.UseCases.GetDocuments;
@@ -33,6 +39,14 @@ public static class DependencyInjection
         services.AddScoped<CleanUpIncompleteUploadsUseCase>();
         services.AddScoped<GetDocumentsUseCase>();
         services.AddScoped<DeleteDocumentUseCase>();
+
+        // Chat
+        services.AddScoped<AskQuestionUseCase>();
+        services.AddScoped<GetConversationsUseCase>();
+        services.AddScoped<GetConversationMessagesUseCase>();
+        services.AddScoped<UpdateConversationUseCase>();
+        services.AddScoped<DeleteConversationUseCase>();
+        services.AddScoped<DeleteAllConversationsUseCase>();
 
         return services;
     }

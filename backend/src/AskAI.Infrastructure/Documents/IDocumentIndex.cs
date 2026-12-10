@@ -6,11 +6,20 @@ namespace AskAI.Infrastructure.Documents;
 /// </summary>
 public interface IDocumentIndex
 {
-    /// <summary>Indexes every page of the PDF (OCR on pages without text). One indexing runs at a time.</summary>
+    /// <summary>Indexes every page of the PDF (OCR on pages without text). Waits for the GPU if it is busy.</summary>
     Task<DocumentIndexResult> IndexAsync(Guid documentId, string fileName, string pdfPath, CancellationToken cancellationToken);
 
     /// <summary>Removes every vector of the document. Nothing happens if it was never indexed.</summary>
     Task DeleteAsync(Guid documentId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The fragments most similar to the question with a score of at least <paramref name="minScore"/>, best first.
+    /// The caller must already be running inside the <see cref="Shared.Ai.GpuLock"/>.
+    /// </summary>
+    Task<IReadOnlyList<DocumentMatch>> SearchAsync(string question, int topK, float minScore, CancellationToken cancellationToken);
 }
 
 public sealed record DocumentIndexResult(int PageCount, bool UsedOcr);
+
+/// <summary>A fragment found for a question. File name and page are for audit and sources only, never for the model.</summary>
+public sealed record DocumentMatch(Guid DocumentId, string FileName, int PageNumber, string Text, float Score);
