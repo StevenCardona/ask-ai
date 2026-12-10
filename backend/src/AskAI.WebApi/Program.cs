@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
 using AskAI.Application;
+using AskAI.Application.Documents.UseCases.UploadDocument;
 using AskAI.Database;
 using AskAI.Database.Users;
+using AskAI.Infrastructure;
 using AskAI.WebApi.Shared.Auth;
 using Scalar.AspNetCore;
 using Serilog;
@@ -13,6 +15,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 var databaseConnectionString = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Missing configuration 'ConnectionStrings:Database'.");
+var uploadsPath = builder.Configuration["Paths:Uploads"]
+    ?? throw new InvalidOperationException("Missing configuration 'Paths:Uploads'.");
+var uploadSettings = builder.Configuration.GetSection("Upload").Get<UploadSettings>() ?? new UploadSettings();
+
+// Kestrel's default body limit (~28 MB) is lower than the PDF limit; allow the max size plus 1 MB for the multipart envelope.
+builder.WebHost.ConfigureKestrel(kestrelOptions =>
+{
+    kestrelOptions.Limits.MaxRequestBodySize = (uploadSettings.MaxSizeMb + 1) * 1024L * 1024L;
+});
 
 builder.Services.AddSerilog(loggerConfiguration =>
 {
@@ -23,7 +34,9 @@ builder.Services.AddSerilog(loggerConfiguration =>
 });
 
 builder.Services.AddDatabase(databaseConnectionString);
+builder.Services.AddInfrastructure(uploadsPath);
 builder.Services.AddApplication();
+builder.Services.Configure<UploadSettings>(builder.Configuration.GetSection("Upload"));
 builder.Services.AddCookieAuth();
 builder.Services.AddControllers()
     .AddJsonOptions(jsonOptions =>

@@ -1,5 +1,8 @@
 using AskAI.Application.Auth.UseCases.GetCurrentUser;
 using AskAI.Application.Auth.UseCases.Login;
+using AskAI.Application.Documents.UseCases.DeleteDocument;
+using AskAI.Application.Documents.UseCases.GetDocuments;
+using AskAI.Application.Documents.UseCases.UploadDocument;
 using AskAI.Application.Users.UseCases.CreateUser;
 using AskAI.Application.Users.UseCases.DeleteUser;
 using AskAI.Application.Users.UseCases.GetUsers;
@@ -23,6 +26,11 @@ public static class DependencyInjection
         services.AddScoped<UpdateUserUseCase>();
         services.AddScoped<UpdateUserStatusUseCase>();
         services.AddScoped<DeleteUserUseCase>();
+
+        // Documents
+        services.AddScoped<UploadDocumentUseCase>();
+        services.AddScoped<GetDocumentsUseCase>();
+        services.AddScoped<DeleteDocumentUseCase>();
 
         return services;
     }
