@@ -34,6 +34,7 @@ namespace AskAI.Database.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<string>("Tags")
+                        .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("tags");
 
@@ -42,6 +43,10 @@ namespace AskAI.Database.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
