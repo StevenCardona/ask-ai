@@ -11,7 +11,6 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
     {
         builder.Property(document => document.FileName).HasMaxLength(255);
         builder.Property(document => document.Sha256).HasMaxLength(64).IsFixedLength();
-        builder.Property(document => document.Status).HasConversion<string>().HasMaxLength(20);
 
         builder.HasIndex(document => document.Sha256).IsUnique();
 

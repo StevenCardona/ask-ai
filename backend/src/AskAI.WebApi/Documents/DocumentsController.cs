@@ -1,36 +1,65 @@
 using AskAI.Application.Documents.UseCases.DeleteDocument;
 using AskAI.Application.Documents.UseCases.GetDocuments;
-using AskAI.Application.Documents.UseCases.UploadDocument;
+using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.WebApi.Shared;
 using AskAI.WebApi.Shared.Auth;
+using AskAI.WebApi.Shared.Sse;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AskAI.WebApi.Documents;
 
-/// <summary>Document management (upload, list, delete). Admin only.</summary>
+/// <summary>Document management (upload and index, list, delete). Admin only.</summary>
 [Route("api/documents")]
 [Authorize(Policy = CookieAuth.AdminPolicy)]
 public sealed class DocumentsController(
-    UploadDocumentUseCase uploadDocumentUseCase,
+    UploadDocumentsUseCase uploadDocumentsUseCase,
     GetDocumentsUseCase getDocumentsUseCase,
     DeleteDocumentUseCase deleteDocumentUseCase) : ApiController
 {
+    /// <summary>
+    /// Uploads one or more PDFs and indexes them right away, one at a time.
+    /// Answers with Server-Sent Events: "started", "uploaded", "failed" per file and a final "done".
+    /// </summary>
     [HttpPost]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> UploadDocument(IFormFile file, CancellationToken cancellationToken)
+    [Produces("text/event-stream")]
+    public async Task<IActionResult> UploadDocuments(List<IFormFile> files, CancellationToken cancellationToken)
     {
-        await using var fileStream = file.OpenReadStream();
-        var input = new UploadDocumentInput(file.FileName, file.Length, fileStream);
-
-        var uploadResult = await uploadDocumentUseCase.ExecuteAsync(CurrentUserId, input, cancellationToken);
-        if (!uploadResult.IsSuccess)
+        var requestError = uploadDocumentsUseCase.ValidateRequest(files.Select(file => file.Length).ToList());
+        if (requestError is not null)
         {
-            return ErrorResult(uploadResult.Error!);
+            return ErrorResult(requestError);
         }
 
-        // 202: the document is stored and waits for processing (status Pending).
-        return Accepted($"/api/documents/{uploadResult.Value.Id}", uploadResult.Value);
+        var fileStreams = files.Select(file => file.OpenReadStream()).ToList();
+        try
+        {
+            var uploadedFiles = files
+                .Select((file, fileIndex) => new UploadedFile(file.FileName, file.Length, fileStreams[fileIndex]))
+                .ToList();
+
+            var eventsWriter = await ServerSentEventsWriter.StartAsync(Response, cancellationToken);
+
+            var summary = await uploadDocumentsUseCase.ExecuteAsync(
+                CurrentUserId,
+                new UploadDocumentsInput(uploadedFiles),
+                async progressEvent =>
+                {
+                    await eventsWriter.WriteAsync(progressEvent.Step.ToString().ToLowerInvariant(), progressEvent, cancellationToken);
+                },
+                cancellationToken);
+
+            await eventsWriter.WriteAsync("done", summary, cancellationToken);
+            return new EmptyResult();
+        }
+        finally
+        {
+            foreach (var fileStream in fileStreams)
+            {
+                await fileStream.DisposeAsync();
+            }
+        }
     }
 
     [HttpGet]

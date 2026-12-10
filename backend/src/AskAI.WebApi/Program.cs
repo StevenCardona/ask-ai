@@ -1,9 +1,11 @@
 using System.Text.Json.Serialization;
 using AskAI.Application;
-using AskAI.Application.Documents.UseCases.UploadDocument;
+using AskAI.Application.Documents.UseCases.CleanUpIncompleteUploads;
+using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.Database;
 using AskAI.Database.Users;
 using AskAI.Infrastructure;
+using AskAI.Infrastructure.Documents;
 using AskAI.Infrastructure.Shared.Ai;
 using AskAI.WebApi.Shared.Auth;
 using Scalar.AspNetCore;
@@ -18,6 +20,8 @@ var databaseConnectionString = builder.Configuration.GetConnectionString("Databa
     ?? throw new InvalidOperationException("Missing configuration 'ConnectionStrings:Database'.");
 var uploadsPath = builder.Configuration["Paths:Uploads"]
     ?? throw new InvalidOperationException("Missing configuration 'Paths:Uploads'.");
+var vectorsPath = builder.Configuration["Paths:Vectors"]
+    ?? throw new InvalidOperationException("Missing configuration 'Paths:Vectors'.");
 var uploadSettings = builder.Configuration.GetSection("Upload").Get<UploadSettings>() ?? new UploadSettings();
 var aiSettings = builder.Configuration.GetSection("Ai").Get<AiSettings>() ?? new AiSettings();
 
@@ -36,7 +40,7 @@ builder.Services.AddSerilog(loggerConfiguration =>
 });
 
 builder.Services.AddDatabase(databaseConnectionString);
-builder.Services.AddInfrastructure(uploadsPath, aiSettings);
+builder.Services.AddInfrastructure(uploadsPath, vectorsPath, aiSettings);
 builder.Services.AddApplication();
 builder.Services.Configure<UploadSettings>(builder.Configuration.GetSection("Upload"));
 builder.Services.AddCookieAuth();
@@ -58,10 +62,15 @@ await using (var startupScope = app.Services.CreateAsyncScope())
     await userSeeder.SeedAsync(
         adminSeed: app.Configuration.GetSection("Seed:Admin").Get<SeedUser>(),
         userSeed: app.Configuration.GetSection("Seed:User").Get<SeedUser>());
-}
 
-// Load the AI models now (once), so the first request does not pay for it.
-app.Services.GetRequiredService<AiModels>();
+    // Load the AI models and the document index now (once), so the first request does not pay for it.
+    startupScope.ServiceProvider.GetRequiredService<AiModels>();
+    startupScope.ServiceProvider.GetRequiredService<IDocumentIndex>();
+
+    // Remove what an interrupted upload left behind (file and vectors without a row).
+    var cleanUpIncompleteUploadsUseCase = startupScope.ServiceProvider.GetRequiredService<CleanUpIncompleteUploadsUseCase>();
+    await cleanUpIncompleteUploadsUseCase.ExecuteAsync(CancellationToken.None);
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
