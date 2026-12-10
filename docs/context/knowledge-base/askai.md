@@ -161,7 +161,7 @@ Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo
 - HTTPS fuera de desarrollo.
 - Secretos por variables de entorno.
 - Auditoría: cada pregunta/respuesta/fuentes/duración queda registrada.
-- Modelos LM-Kit en disco (`/models`), no en git; datos en `/data` (uploads + vectors), no en git.
+- Modelos LM-Kit en la carpeta de caché de LM-Kit (fuera del repo y de OneDrive), nunca en git; datos en `/data` (uploads + vectors), no en git.
 - Base de datos: PostgreSQL en Neon.
 
 ---
@@ -178,8 +178,7 @@ Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo
 
 ## 9. Riesgos conocidos (para no sorprender)
 
-- Velocidad depende de RAM/GPU; sin GPU funciona más lento.
-- Licencia LM-Kit: revisar EULA antes de producción.
-- OCR depende del modelo de visión y del escaneo.
+- Velocidad depende de RAM/GPU; sin GPU funciona más lento. En la laptop de desarrollo (RTX 3050, 4 GB) el modelo de chat de 4B no cabe completo en GPU; se usa el de 2B.
+- Licencia LM-Kit: plan gratuito (sin clave) para uso personal / portafolio. Si el proyecto pasa a uso comercial, revisar los umbrales del plan gratuito y la licencia de cada modelo.
+- OCR (motor nativo de LM-Kit, sin modelo) depende de la calidad del escaneo; con escaneos malos se puede usar OCR por modelo de visión.
 - Concurrencia: `MaxConcurrentInferences` por defecto 1 → cola.
-- Spike pendiente: borrado de vectores por documento; si la API no lo permite → colección por documento.
