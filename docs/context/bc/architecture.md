@@ -11,15 +11,17 @@ How the AskAI backend is built. Rules for agents: [`AGENTS.md`](../../../AGENTS.
 | Runtime | .NET 10, ASP.NET Core controllers (`[ApiController]`) |
 | Database | PostgreSQL on **Neon**, EF Core (Npgsql) |
 | Auth | Own `users` table (role `Admin` / `User`), PBKDF2 password hash, built-in cookie authentication |
-| AI | LM-Kit.NET (local): embeddings, chat, OCR, Whisper |
-| Vectors | LM-Kit `FileSystemVectorStore` → `data/vectors` |
+| AI | LM-Kit.NET 2026.12.1, free tier (no license key), CUDA 13 backend |
+| Models | Chat `qwen3.5:2b`, embeddings `embeddinggemma-2` (both fully on the 4 GB GPU); cached by LM-Kit in its own folder outside the repo |
+| OCR | `LMKitOcr` (native, CPU, no model, Spanish) for pages without text |
+| Vectors | LM-Kit `DocumentRag` on a `FileSystemVectorStore` → `data/vectors` (collection `documents`) |
 | PDF files | Disk → `data/uploads/{documentId}.pdf` |
 | Audio | FFMpegCore + ffmpeg (browser audio → WAV mono 16 kHz) |
 | Logs | Serilog (console + file) |
 | API docs | OpenAPI + Scalar |
 | Tests | xunit |
 
-Models load once at startup. Inference limited by `MaxConcurrentInferences` (default 1).
+Models load once at startup (`AiModels`). Inference concurrency is limited when the first caller arrives (BC-07).
 
 ---
 
@@ -67,10 +69,10 @@ AskAI.Database/
   Migrations/
 
 AskAI.Infrastructure/
-  Documents/   DocumentFileStorage (PDFs on disk), PDF text/OCR, vector index
+  Documents/   DocumentFileStorage (PDFs on disk), document indexing (DocumentRag)
   Chat/        chat model wrapper
   Audio/       ffmpeg + Whisper
-  Shared/      LM-Kit model loading
+  Shared/Ai/   AiModels (LM-Kit models loaded at startup), AiSettings
 
 AskAI.Application/
   Users/UseCases/GetUsers/GetUsersUseCase.cs + GetUsersInput.cs + GetUsersOutput.cs
@@ -107,16 +109,12 @@ public sealed class GetUsersUseCase(AppDbContext db)
   "ConnectionStrings": { "Database": "<from .env>" },
   "Paths": { "Uploads": "data/uploads", "Vectors": "data/vectors" },
   "Ai": {
-    "ModelsPath": "./models",
-    "ChatModel": "<LM-Kit catalog>",
-    "EmbeddingModel": "<LM-Kit catalog>",
-    "OcrModel": "<vision model>",
-    "SpeechModel": "<Whisper model>",
-    "MaxConcurrentInferences": 1
+    "ChatModel": "qwen3.5:2b",
+    "EmbeddingModel": "embeddinggemma-2"
   },
   "Rag": {
     "TopK": 5,
-    "MinScore": 0.55,
+    "MinScore": 0.65,
     "Temperature": 0.1,
     "MaxAnswerTokens": 400,
     "MaxQuestionChars": 1000,
@@ -137,11 +135,11 @@ Neon: one direct connection string for app and migrations. Migrations are applie
 1. `POST /api/documents` — PDF only (extension + `%PDF-`), ≤ 50 MB, SHA-256 duplicate → `409`.
 2. Save file to `data/uploads`, row `Pending`, return `202`.
 3. One background worker (`Channel<Guid>`) → `Processing`. On startup, re-queue `Pending`/`Processing`.
-4. Per page: extract text; empty page → OCR; `used_ocr = true` if any page used OCR.
-5. Chunk → embed → vector store (`documentId`, `fileName`, `page`).
+4. `used_ocr` = any page where `Attachment.HasTextOnPageAsync` is false; `page_count` = `Attachment.PageCount`.
+5. `DocumentRag.ImportDocumentAsync(pdf, metadata { Id = documentId, Name = fileName }, "documents")`: page by page, text layer or `LMKitOcr`, chunk, embed, store. Each chunk carries document id, file name and page number.
 6. `Ready`, or `Failed` + `error_message`.
 
-Delete order: vectors → file → row (safe to repeat).
+Delete order: vectors (`DocumentRag.DeleteDocumentAsync(documentId, "documents")`) → file → row (safe to repeat).
 
 ## Query flow (RAG)
 
