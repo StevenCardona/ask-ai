@@ -1,4 +1,4 @@
-# BC-06 — Ingestion pipeline
+# BC-06 — Upload and index documents in one step
 
 | Field | Value |
 | --- | --- |
@@ -8,20 +8,47 @@
 
 ## Goal
 
-An uploaded PDF goes from `Pending` to `Ready` (searchable, with page count and OCR flag) or `Failed` (with a Spanish `error_message`) on its own, in the background. Deleting a document also removes its vectors.
+The admin uploads one or several PDFs in one request and they are processed right away, one after another, while the API streams progress to the frontend. Each document is **all or nothing**: it ends fully searchable (file + vectors + row) or leaves no trace. A failed document does not stop the others and is retried once at the end. Deleting a document also removes its vectors.
+
+## Rules (user decision, replaces the KB "Pending → background worker" flow)
+
+- Upload = process. No queue, no `Pending` documents waiting for later.
+- Several files per request; **the sum of all files ≤ `Upload:MaxSizeMb` (50 MB)**.
+- One document at a time (the 4 GB GPU cannot run two indexings safely). A second upload running at the same time waits its turn.
+- Per document, all or nothing: on any failure its vectors, file and row are removed.
+- A failure in one file does not stop the batch. Processing failures are retried **once** after the rest; validation failures (not a PDF, empty, duplicate) are not retried.
+- The frontend receives an event per step: started, uploaded (with how many remain), failed (with a Spanish message and whether it will be retried) and a final summary.
+- If the API stops in the middle, the next start removes leftovers of the unfinished document (file without row, vectors without row).
 
 ## Flow
 
 ```text
-POST /api/documents ──► UploadDocument ──► row Pending + file on disk ──► queue.Enqueue(documentId)
-                                                                              │
-DocumentIngestionWorker (one, background) ◄───────────────────────────────────┘
-   └─► ProcessDocument(documentId)
-         Processing ─► delete old vectors (safe re-run) ─► DocumentIndex.IndexAsync ─► Ready (PageCount, UsedOcr)
-                                                                     └─ error ─► Failed + error_message
-API start ─► RequeuePendingDocuments ─► every Pending / Processing id back into the queue
+POST /api/documents (multipart, field "files", 1..n PDFs)
+  1. Validate the batch: total size; each file: .pdf, %PDF-, not empty, not duplicate (DB or same batch)
+     invalid file ──► event "failed" (no retry)
+  2. For each valid file, one at a time:
+       event "started"
+       save file ─► index (DocumentRag, OCR where needed) ─► insert row (page_count, used_ocr)
+       ok    ──► event "uploaded" { completed, remaining }
+       error ──► undo (vectors, file) ──► event "failed" { willRetry: true }
+  3. Retry the processing failures once (same events)
+  4. event "done" { uploaded, failed[] }
 DELETE /api/documents/{id} ─► vectors ─► file ─► row
+API start ─► remove leftovers of interrupted uploads
 ```
+
+## Response: Server-Sent Events
+
+The upload answers `200` with `text/event-stream`. Every event carries the file name and a Spanish `message` the UI can show directly.
+
+```text
+event: started   data: {"fileName":"politica.pdf","position":1,"total":4,"message":"Procesando politica.pdf (1 de 4)…"}
+event: uploaded  data: {"fileName":"politica.pdf","documentId":"…","pageCount":3,"usedOcr":false,"completed":1,"remaining":3,"message":"politica.pdf cargado. Faltan 3."}
+event: failed    data: {"fileName":"escaneo.pdf","code":"document.processing_failed","willRetry":true,"message":"No se pudo procesar escaneo.pdf. Se intentará de nuevo al final."}
+event: done      data: {"uploaded":3,"failed":[{"fileName":"escaneo.pdf","message":"…"}],"message":"Se cargaron 3 de 4 documentos."}
+```
+
+Errors before streaming starts (not authenticated, not admin, no files, total size over the limit) are normal ProblemDetails (`401`, `403`, `400`).
 
 ## Scope
 
@@ -29,45 +56,46 @@ DELETE /api/documents/{id} ─► vectors ─► file ─► row
 
 | Piece | Where | What |
 | --- | --- | --- |
-| `DocumentIndex` | `Infrastructure/Documents` | The LM-Kit part: one `DocumentRag` on a `FileSystemVectorStore` (`Paths:Vectors`, collection `documents`), `LMKitOcr` in Spanish. `IndexAsync(documentId, fileName, pdfPath)` returns page count + `UsedOcr` (`HasTextOnPageAsync`); `DeleteAsync(documentId)`. Loads the existing collection at startup. |
-| `DocumentIngestionQueue` | `Infrastructure/Documents` | `Channel<Guid>`: `Enqueue`, `ReadAllAsync`. |
-| `ProcessDocument` | `Application/Documents/UseCases` | Status transitions and error handling (see Flow). |
-| `RequeuePendingDocuments` | `Application/Documents/UseCases` | Puts every `Pending` / `Processing` document back in the queue. |
-| `UploadDocument` | existing | Enqueues the new document. |
-| `DeleteDocument` | existing | Deletes vectors first. |
-| `DocumentIngestionWorker` | `WebApi/Documents` | `BackgroundService`: requeue at start, then process one document at a time, each in its own DI scope. |
+| `DocumentIndex` (+ `IDocumentIndex`) | `Infrastructure/Documents` | `DocumentRag` on `FileSystemVectorStore` (`Paths:Vectors`, collection `documents`), `LMKitOcr` Spanish. `IndexAsync` → page count + `UsedOcr`; `DeleteAsync`; list indexed document ids (for the startup clean-up). One indexing at a time (`SemaphoreSlim`). |
+| `UploadDocuments` | `Application/Documents/UseCases` | Replaces `UploadDocument`: batch validation, one-by-one processing with undo, one retry, progress reported through `IProgress<UploadProgressEvent>` (no ASP.NET types in Application). |
+| `DeleteDocument` | existing | Vectors first. |
+| `CleanUpIncompleteUploads` | `Application/Documents/UseCases` | At startup: delete files and vectors that have no row. |
+| SSE writer | `WebApi/Shared/Sse` | Writes the events; reused by the chat in BC-07. |
+| `DocumentsController.UploadDocuments` | WebApi | Validates the request, streams the events. |
+| Schema | `AskAI.Models` + migration | See decision below about `Status` / `ErrorMessage`. |
+| KB | `knowledge-base/askai.md` §4 | New flow (user decision). |
 
-**Out:** chat and retrieval (BC-07); inference concurrency limit between chat and ingestion (BC-07, when the second caller of the GPU appears); `VlmOcr` and calibration (BC-09).
+**Out:** chat and retrieval (BC-07); GPU sharing between chat and upload (BC-07); `VlmOcr` and calibration (BC-09).
 
 ## Decisions
 
 | Decision | Reason |
 | --- | --- |
-| `DocumentRag` + `LMKitOcr` + `HasTextOnPageAsync` exactly as validated in BC-05 | No custom page extraction, chunking or OCR routing |
-| **`IDocumentIndex` interface** (only exception to "concrete classes") | Real testing need: `ProcessDocument`, `UploadDocument` and `DeleteDocument` are unit-tested with a fake index; the real one needs the GPU models |
-| Worker lives in WebApi | It hosts the app and calls Application use cases; Infrastructure cannot reference Application |
-| Re-processing deletes the document's old vectors first | A document interrupted mid-import is re-run cleanly, no duplicates |
-| If the document was deleted while it was being processed, its vectors are removed at the end | No orphan vectors |
-| `error_message` in Spanish for the user ("No se pudo leer el PDF…"); technical details only in the logs | KB: honest statuses, Spanish user text |
-| OCR language fixed to Spanish (`spa`) in `DocumentIndex` | KB: documents and users are Spanish-speaking |
+| One document at a time, global lock around indexing | 4 GB GPU (BC-05: memory pressure with two heavy tasks); parallel is not faster on one GPU |
+| SSE for progress | One request, live messages; the same mechanism the chat needs (BC-07) |
+| **`IDocumentIndex` interface** (only exception to "concrete classes") | Real testing need: undo, retry and progress are unit-tested with a fake index; the real one needs the GPU |
+| **Remove `Status` and `ErrorMessage` from `documents`** *(to confirm)* | With all-or-nothing, every stored document is ready; failures live only in the upload response and the logs |
+| One retry for processing failures | Covers transient errors without looping |
+| Total batch size checked against `Upload:MaxSizeMb`; Kestrel limit unchanged (max + 1 MB) | One limit for the whole request, as the user asked |
 
 ## Tasks
 
-- [ ] 1. `DocumentIndex` + `IDocumentIndex`, `DocumentIngestionQueue`, `Paths:Vectors`; registration and startup load.
-- [ ] 2. `ProcessDocument`, `RequeuePendingDocuments`; enqueue in `UploadDocument`; vectors-first in `DeleteDocument`.
-- [ ] 3. `DocumentIngestionWorker`.
-- [ ] 4. Unit tests with a fake index: transitions, failure message, re-run, deleted-while-processing, requeue, upload enqueues, delete removes vectors.
-- [ ] 5. Manual check against Neon `dev` with real PDFs (text, scanned, broken, multi-page interrupted).
-- [ ] 6. Update `architecture.md` if needed; progress + Close-out; spec → `Done` on the branch before the merge.
+- [ ] 1. `DocumentIndex` + `IDocumentIndex`, `Paths:Vectors`, registration, startup load of the collection.
+- [ ] 2. `UploadDocuments` (replaces `UploadDocument`), `DeleteDocument` vectors first, `CleanUpIncompleteUploads` at startup.
+- [ ] 3. SSE writer + controller action; schema change + migration on Neon `dev`.
+- [ ] 4. Unit tests with a fake index: success, undo on failure, continue with the rest, one retry, no retry for validation errors, duplicates in the same batch, total size, delete removes vectors, clean-up.
+- [ ] 5. Manual check with real PDFs (4-file batch with one broken file, scanned PDF, stop the API mid-upload and restart).
+- [ ] 6. KB §4 + `architecture.md`; progress + Close-out; spec → `Done` on the branch before the merge.
 
 ## Acceptance criteria
 
-- [ ] AC1 — Text PDF → `Ready`, `page_count` set, `used_ocr = false`.
-- [ ] AC2 — Scanned PDF → `Ready`, `used_ocr = true`.
-- [ ] AC3 — Broken PDF (valid `%PDF-` header, corrupt body) → `Failed` with a Spanish message; the worker keeps processing the next document.
-- [ ] AC4 — Stopping the API while a long document is `Processing` → on restart it is processed again and ends `Ready`, without duplicate vectors.
-- [ ] AC5 — After deleting a `Ready` document, no vectors remain for it.
-- [ ] AC6 — Build (style rules) + tests green.
+- [ ] AC1 — Batch of 4 (text, scanned, broken, text): events in order; 3 uploaded, the broken one fails, is retried once and reported in `done`.
+- [ ] AC2 — Uploaded documents are searchable right away; scanned one has `used_ocr = true`; `page_count` set.
+- [ ] AC3 — Failed document leaves nothing: no row, no file, no vectors.
+- [ ] AC4 — Invalid files (not PDF, empty, duplicate, duplicate inside the batch) → `failed` without retry; total over 50 MB → `400` before processing.
+- [ ] AC5 — Stopping the API mid-upload → after restart no leftovers; the documents finished before the stop stay.
+- [ ] AC6 — Delete removes vectors, file and row.
+- [ ] AC7 — Build (style rules) + tests green.
 
 ## Follow-ups
 
