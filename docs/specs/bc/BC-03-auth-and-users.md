@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/bc-03-auth-and-users` |
 | Depends on | BC-02 |
 
@@ -54,23 +54,48 @@ Cookie login and management of portal users by the admin. Every request is authe
 
 ## Tasks
 
-- [ ] 1. Cookie auth + per-request validation + `Admin` policy in `Program.cs` / `WebApi/Shared`; `Result` → HTTP mapping.
-- [ ] 2. Auth use cases + endpoints (`Login`, `Logout`, `GetCurrentUser`).
-- [ ] 3. Users use cases + endpoints (`GetUsers`, `CreateUser`, `UpdateUser`, `UpdateUserStatus`, `DeleteUser`).
-- [ ] 4. Unit tests for the user rules (role always `User`, admins protected, duplicate email, audit ids).
-- [ ] 5. Manual check in Scalar of every acceptance criterion.
-- [ ] 6. Progress + Close-out; spec → `Done` on the branch before the merge.
+- [x] 1. Cookie auth + per-request validation + `Admin` policy in `Program.cs` / `WebApi/Shared`; `Result` → HTTP mapping.
+- [x] 2. Auth use cases + endpoints (`Login`, `Logout`, `GetCurrentUser`).
+- [x] 3. Users use cases + endpoints (`GetUsers`, `CreateUser`, `UpdateUser`, `UpdateUserStatus`, `DeleteUser`).
+- [x] 4. Unit tests for the user rules (role always `User`, admins protected, duplicate email, audit ids).
+- [x] 5. Manual check in Scalar of every acceptance criterion.
+- [x] 6. Progress + Close-out; spec → `Done` on the branch before the merge.
 
 ## Acceptance criteria
 
-- [ ] AC1 — Seeded admin logs in; `me` returns name, email and role.
-- [ ] AC2 — Anonymous → `401` on every endpoint except login; `User` role on `/api/users` → `403`.
-- [ ] AC3 — Admin creates a user (role `User`, `created_by_id` = admin); that user logs in.
-- [ ] AC4 — Admin edits the user (`updated_by_id` = admin, `updated_at` set); deactivates it → its open session gets `401` on the next request and it cannot log in; reactivates it → login works.
-- [ ] AC5 — Admin deletes the user → its session gets `401`; user gone from the list.
-- [ ] AC6 — Editing / deactivating / deleting an admin → `403`.
-- [ ] AC7 — Build + tests green.
+- [x] AC1 — Seeded admin logs in; `me` returns name, email and role.
+- [x] AC2 — Anonymous → `401` on every endpoint except login; `User` role on `/api/users` → `403`.
+- [x] AC3 — Admin creates a user (role `User`, `created_by_id` = admin); that user logs in.
+- [x] AC4 — Admin edits the user (`updated_by_id` = admin, `updated_at` set); deactivates it → its open session gets `401` on the next request and it cannot log in; reactivates it → login works.
+- [x] AC5 — Admin deletes the user → its session gets `401`; user gone from the list.
+- [x] AC6 — Editing / deactivating / deleting an admin → `403`.
+- [x] AC7 — Build + tests green.
 
 ## Follow-ups
 
+- **Neon connection retries.** The first connection to Neon sometimes fails with "unknown host" (local DNS) and, since the seed runs at startup, the app stops. Proposal: `EnableRetryOnFailure()` on the Npgsql options (one line; also covers Neon cold starts). Needs user approval.
+- Update the global `dotnet-ef` tool to 10.0.16 (carried over from BC-02).
+
 ## Close-out
+
+2026-12-09 — Done.
+
+Evidence (manual run against Neon `dev` with curl, one cookie jar per user):
+
+- AC1 — Admin login → 200 (`role: Admin`); `me` → 200 with name, email, phone, role. Wrong password → 401 "Correo o contraseña incorrectos."
+- AC2 — Anonymous `GET /api/auth/me`, `GET /api/users`, `DELETE /api/users/{id}` → 401. Demo `User` on `GET /api/users` → 403.
+- AC3 — Admin creates `prueba.bc03@askai.dev` → 201 (email normalized to lower case); duplicate → 409; new user logs in → 200. In Neon: `created_by_id` = admin.
+- AC4 — Update → 204; in Neon `updated_by_id` = admin and `updated_at` set. Deactivate → 204; the user's open session → 401 on the next request; login → 401. Reactivate → login 200.
+- AC5 — Delete → 204; the user's open session → 401; not listed anymore; deleting again → 404. Log: `User {adminId} deleted user {id} (prueba.bc03@askai.dev)`.
+- AC6 — PUT / PATCH status / DELETE on the admin account → 403 "Las cuentas de administrador no se pueden modificar desde el portal."; admin still active.
+- AC7 — `dotnet build`: 0 warnings, 0 errors. `dotnet test`: 18/18 passed.
+- Extra — Logout → 204, then `me` → 401. Invalid email → 400 "El correo no es válido."
+
+Deviations:
+
+- `Conversation.Tags` changed from `JsonDocument` to `string` (JSON text). The in-memory test provider does not support `JsonDocument`; the column is still `jsonb`, so no migration was needed (model snapshot updated). Same approach as `Message.SourcesJson`.
+- Logout has no use case: it only removes the cookie.
+- All endpoints require authentication by default (fallback policy); only login, `/health`, OpenAPI and Scalar opt out.
+- Minimum password length set to 8 characters (not defined in the KB).
+
+Simplicity check: one new package (InMemory, tests only); no Identity, no "current user" service; one endpoint file per use case; Input/Output files only when needed.
