@@ -4,6 +4,7 @@ using AskAI.Application.Documents.UseCases.UploadDocument;
 using AskAI.Database;
 using AskAI.Database.Users;
 using AskAI.Infrastructure;
+using AskAI.Infrastructure.Shared.Ai;
 using AskAI.WebApi.Shared.Auth;
 using Scalar.AspNetCore;
 using Serilog;
@@ -18,6 +19,7 @@ var databaseConnectionString = builder.Configuration.GetConnectionString("Databa
 var uploadsPath = builder.Configuration["Paths:Uploads"]
     ?? throw new InvalidOperationException("Missing configuration 'Paths:Uploads'.");
 var uploadSettings = builder.Configuration.GetSection("Upload").Get<UploadSettings>() ?? new UploadSettings();
+var aiSettings = builder.Configuration.GetSection("Ai").Get<AiSettings>() ?? new AiSettings();
 
 // Kestrel's default body limit (~28 MB) is lower than the PDF limit; allow the max size plus 1 MB for the multipart envelope.
 builder.WebHost.ConfigureKestrel(kestrelOptions =>
@@ -34,7 +36,7 @@ builder.Services.AddSerilog(loggerConfiguration =>
 });
 
 builder.Services.AddDatabase(databaseConnectionString);
-builder.Services.AddInfrastructure(uploadsPath);
+builder.Services.AddInfrastructure(uploadsPath, aiSettings);
 builder.Services.AddApplication();
 builder.Services.Configure<UploadSettings>(builder.Configuration.GetSection("Upload"));
 builder.Services.AddCookieAuth();
@@ -57,6 +59,9 @@ await using (var startupScope = app.Services.CreateAsyncScope())
         adminSeed: app.Configuration.GetSection("Seed:Admin").Get<SeedUser>(),
         userSeed: app.Configuration.GetSection("Seed:User").Get<SeedUser>());
 }
+
+// Load the AI models now (once), so the first request does not pay for it.
+app.Services.GetRequiredService<AiModels>();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
