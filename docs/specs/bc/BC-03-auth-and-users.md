@@ -8,7 +8,7 @@
 
 ## Goal
 
-Cookie login and management of portal users by the admin. Every request is authenticated and the backend always knows **which real user** sends it. These are the first use cases, so they set the pattern the rest of the project copies: use case folder → endpoint file → `Result` → HTTP.
+Cookie login and management of portal users by the admin. Every request is authenticated and the backend always knows **which real user** sends it. These are the first use cases, so they set the pattern the rest of the project copies: use case folder → controller method → `Result` → HTTP.
 
 ## Rules
 
@@ -48,7 +48,7 @@ Cookie login and management of portal users by the admin. Every request is authe
 | Built-in cookie authentication (`AddAuthentication().AddCookie()`), no Identity | Two roles only; portfolio project — keep it simple |
 | Per-request check in the cookie's `OnValidatePrincipal` event: one query by user id | Simplest way to keep sessions consistent with the `users` table |
 | Use cases receive the acting user id as a parameter: `ExecuteAsync(Guid actorId, CreateUserInput input, CancellationToken ct)` | Explicit, no "current user" service; the endpoint reads it from the authenticated cookie |
-| Endpoints mapped in groups that require auth by default (`/api/users` requires role `Admin`); only login is anonymous | No endpoint can be left unprotected by accident |
+| One controller per context (`AuthController`, `UsersController`) on a base `ApiController`; authentication required by default (fallback policy), `UsersController` requires role `Admin`; only login is `[AllowAnonymous]` | Readable, one file per context; no endpoint can be left unprotected by accident |
 | Validation inside the use case; user-facing messages in Spanish | No extra library for a handful of rules; KB language rules |
 | Use case tests with `Microsoft.EntityFrameworkCore.InMemory` (test project only) | Real rules tested fast, without touching Neon |
 
@@ -73,7 +73,7 @@ Cookie login and management of portal users by the admin. Every request is authe
 
 ## Follow-ups
 
-- **Neon connection retries.** The first connection to Neon sometimes fails with "unknown host" (local DNS) and, since the seed runs at startup, the app stops. Proposal: `EnableRetryOnFailure()` on the Npgsql options (one line; also covers Neon cold starts). Needs user approval.
+- **Neon connection retries.** The first connection to Neon sometimes fails with "unknown host" (local DNS) and, since the seed runs at startup, the app stops. Proposal: `EnableRetryOnFailure()` on the Npgsql options (one line; also covers Neon cold starts). It failed twice in a row during the controller re-test. Needs user approval.
 - Update the global `dotnet-ef` tool to 10.0.16 (carried over from BC-02).
 
 ## Close-out
@@ -94,8 +94,9 @@ Evidence (manual run against Neon `dev` with curl, one cookie jar per user):
 Deviations:
 
 - `Conversation.Tags` changed from `JsonDocument` to `string` (JSON text). The in-memory test provider does not support `JsonDocument`; the column is still `jsonb`, so no migration was needed (model snapshot updated). Same approach as `Message.SourcesJson`.
+- WebApi moved from one Minimal API file per endpoint to one controller per context, at the user's request (10 endpoint files + mapping helpers → `AuthController`, `UsersController`, `Shared/ApiController`). Full manual scenario re-run with the same results; `[ApiController]` also returns 400 for incomplete bodies.
 - Logout has no use case: it only removes the cookie.
 - All endpoints require authentication by default (fallback policy); only login, `/health`, OpenAPI and Scalar opt out.
 - Minimum password length set to 8 characters (not defined in the KB).
 
-Simplicity check: one new package (InMemory, tests only); no Identity, no "current user" service; one endpoint file per use case; Input/Output files only when needed.
+Simplicity check: one new package (InMemory, tests only); no Identity, no "current user" service; one controller per context; Input/Output files only when needed.

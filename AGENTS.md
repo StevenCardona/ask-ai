@@ -108,8 +108,8 @@ AskAI.Application/
     Models/                   # Result, Error
 ```
 
-- Endpoints only: bind request → call use case → return result. No business rules.
-- One endpoint file per use case: `AskAI.WebApi/<Context>/<UseCaseName>Endpoint.cs`.
+- Controllers only: bind request → call use case → return result. No business rules.
+- One controller per context: `AskAI.WebApi/<Context>/<Context>Controller.cs` (route on the class, one method per use case with its verb, route and authorization). Controllers inherit `Shared/ApiController` (current user id + `Result` → HTTP).
 
 ---
 

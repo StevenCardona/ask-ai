@@ -8,7 +8,7 @@ How the AskAI backend is built. Rules for agents: [`AGENTS.md`](../../../AGENTS.
 
 | Layer | Choice |
 | --- | --- |
-| Runtime | .NET 10, ASP.NET Core Minimal APIs |
+| Runtime | .NET 10, ASP.NET Core controllers (`[ApiController]`) |
 | Database | PostgreSQL on **Neon**, EF Core (Npgsql) |
 | Auth | Own `users` table (role `Admin` / `User`), PBKDF2 password hash, built-in cookie authentication |
 | AI | LM-Kit.NET (local): embeddings, chat, OCR, Whisper |
@@ -78,9 +78,9 @@ AskAI.Application/
   Shared/Models/Result.cs  Shared/Models/Error.cs
 
 AskAI.WebApi/
-  Users/UsersEndpoints.cs           MapGroup("/api/users")
-  Users/GetUsersEndpoint.cs         one file per use case
-  Shared/                           Result → HTTP mapping, SSE helper
+  Users/UsersController.cs          [Route("api/users")], one method per use case
+  Shared/ApiController.cs           base controller: CurrentUserId + Result → HTTP
+  Shared/Auth/CookieAuth.cs         cookie auth + per-request check
   Program.cs
 ```
 
