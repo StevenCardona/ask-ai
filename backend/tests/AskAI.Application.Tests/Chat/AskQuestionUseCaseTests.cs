@@ -100,6 +100,20 @@ public sealed class AskQuestionUseCaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Fragments_far_below_the_best_one_are_not_given_to_the_model()
+    {
+        _settings.Retrieval.MaxScoreGap = 0.03f;
+        _documentIndex.SearchableFragments.Clear();
+        _documentIndex.SearchableFragments.Add(new DocumentMatch(Guid.NewGuid(), "inventario.pdf", 7, "Bodega 7: revisar el inventario.", 0.83f));
+        _documentIndex.SearchableFragments.Add(new DocumentMatch(Guid.NewGuid(), "inventario.pdf", 8, "Bodega 8: revisar el inventario.", 0.81f));
+        _documentIndex.SearchableFragments.Add(new DocumentMatch(Guid.NewGuid(), "inventario.pdf", 6, "Bodega 6: revisar el inventario.", 0.79f));
+
+        await AskAsync(new AskQuestionInput("¿Qué hay que revisar en la bodega número 7?", null, false));
+
+        Assert.Equal(["Bodega 7: revisar el inventario.", "Bodega 8: revisar el inventario."], _chatEngine.ReceivedFragments);
+    }
+
+    [Fact]
     public async Task A_follow_up_is_rewritten_with_the_previous_turns_before_searching()
     {
         var firstAnswer = await AskAsync(new AskQuestionInput("¿Qué dice la política de vacaciones?", null, false));

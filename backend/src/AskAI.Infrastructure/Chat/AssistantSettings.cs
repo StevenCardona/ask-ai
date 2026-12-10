@@ -45,6 +45,9 @@ public sealed class RetrievalSettings
 {
     public int TopK { get; set; } = 5;
     public float MinScore { get; set; } = 0.65f;
+
+    /// <summary>Fragments scoring more than this below the best one are dropped, so a small model only reads what is really relevant.</summary>
+    public float MaxScoreGap { get; set; } = 0.03f;
 }
 
 public sealed class GenerationSettings

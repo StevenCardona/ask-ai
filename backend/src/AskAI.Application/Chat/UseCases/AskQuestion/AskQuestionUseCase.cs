@@ -154,6 +154,11 @@ public sealed class AskQuestionUseCase(
 
         await reportProgress(new ChatStreamEvent(ChatStreamEventType.Searching));
         var matches = await documentIndex.SearchAsync(searchQuestion, settings.Retrieval.TopK, settings.Retrieval.MinScore, cancellationToken);
+        if (matches.Count > 0)
+        {
+            var lowestScoreKept = matches.Max(match => match.Score) - settings.Retrieval.MaxScoreGap;
+            matches = matches.Where(match => match.Score >= lowestScoreKept).ToList();
+        }
 
         if (matches.Count == 0)
         {
