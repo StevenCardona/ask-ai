@@ -6,8 +6,8 @@
 appsettings.*.local.json
 
 # Runtime data and models (never commit)
-/data/
-/models/
+data/
+models/
 logs/
 
 # .NET
