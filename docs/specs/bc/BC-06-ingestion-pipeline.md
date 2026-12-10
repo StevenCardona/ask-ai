@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/bc-06-ingestion-pipeline` |
 | Depends on | BC-05 |
 
@@ -80,23 +80,48 @@ Errors before streaming starts (not authenticated, not admin, no files, total si
 
 ## Tasks
 
-- [ ] 1. `DocumentIndex` + `IDocumentIndex`, `Paths:Vectors`, registration, startup load of the collection.
-- [ ] 2. `UploadDocuments` (replaces `UploadDocument`), `DeleteDocument` vectors first, `CleanUpIncompleteUploads` at startup.
-- [ ] 3. SSE writer + controller action; schema change + migration on Neon `dev`.
-- [ ] 4. Unit tests with a fake index: success, undo on failure, continue with the rest, one retry, no retry for validation errors, duplicates in the same batch, total size, delete removes vectors, clean-up.
-- [ ] 5. Manual check with real PDFs (4-file batch with one broken file, scanned PDF, stop the API mid-upload and restart).
-- [ ] 6. KB §4 + `architecture.md`; progress + Close-out; spec → `Done` on the branch before the merge.
+- [x] 1. `DocumentIndex` + `IDocumentIndex`, `Paths:Vectors`, registration, startup load of the collection.
+- [x] 2. `UploadDocuments` (replaces `UploadDocument`), `DeleteDocument` vectors first, `CleanUpIncompleteUploads` at startup.
+- [x] 3. SSE writer + controller action; schema change + migration on Neon `dev`.
+- [x] 4. Unit tests with a fake index: success, undo on failure, continue with the rest, one retry, no retry for validation errors, duplicates in the same batch, total size, delete removes vectors, clean-up.
+- [x] 5. Manual check with real PDFs (4-file batch with one broken file, scanned PDF, stop the API mid-upload and restart).
+- [x] 6. KB §4 + `architecture.md`; progress + Close-out; spec → `Done` on the branch before the merge.
 
 ## Acceptance criteria
 
-- [ ] AC1 — Batch of 4 (text, scanned, broken, text): events in order; 3 uploaded, the broken one fails, is retried once and reported in `done`.
-- [ ] AC2 — Uploaded documents are searchable right away; scanned one has `used_ocr = true`; `page_count` set.
-- [ ] AC3 — Failed document leaves nothing: no row, no file, no vectors.
-- [ ] AC4 — Invalid files (not PDF, empty, duplicate, duplicate inside the batch) → `failed` without retry; total over 50 MB → `400` before processing.
-- [ ] AC5 — Stopping the API mid-upload → after restart no leftovers; the documents finished before the stop stay.
-- [ ] AC6 — Delete removes vectors, file and row.
-- [ ] AC7 — Build (style rules) + tests green.
+- [x] AC1 — Batch of 4 (text, scanned, broken, text): events in order; 3 uploaded, the broken one fails, is retried once and reported in `done`.
+- [x] AC2 — Uploaded documents are searchable right away; scanned one has `used_ocr = true`; `page_count` set.
+- [x] AC3 — Failed document leaves nothing: no row, no file, no vectors.
+- [x] AC4 — Invalid files (not PDF, empty, duplicate, duplicate inside the batch) → `failed` without retry; total over 50 MB → `400` before processing.
+- [x] AC5 — Stopping the API mid-upload → after restart no leftovers; the documents finished before the stop stay.
+- [x] AC6 — Delete removes vectors, file and row.
+- [x] AC7 — Build (style rules) + tests green.
 
 ## Follow-ups
 
+- BC-07: search through `DocumentIndex` (same store, same lock), so chat and upload never use the GPU at the same time. Use `new Embedder(model)` for any `RagEngine`: `RagEngine(LM, …)` is obsolete in LM-Kit 2026.12.1.
+- BC-09: with the manual deleted, "¿Cuándo tengo un día libre por cumpleaños?" still matched the vacation policy with 0.681 (> `MinScore` 0.65) → calibrate with real documents.
+- Batches over the limit + 1 MB are cut by Kestrel with an English 400 before the use case (same as BC-04); the frontend checks the total size first.
+- SSE JSON escapes accents (`é`); valid JSON, the browser decodes it. Optional: relaxed encoder for readable raw output.
+
 ## Close-out
+
+2026-12-10 — Done.
+
+Evidence (API against Neon `dev`, real LM-Kit models on the RTX 3050, curl with `-N`):
+
+- AC1 — Batch `politica-vacaciones`, `reglamento-escaneado`, `danado` (valid `%PDF-` header, corrupt body), `manual-beneficios`: `started`/`uploaded` "Faltan 3" (+5 s), scanned "Faltan 2" (+7 s), `danado` `failed` willRetry=true, `manual` "Faltan 1", retry of `danado` `failed` willRetry=false, `done` "Se cargaron 3 de 4 documentos." (~8 s total).
+- AC2 — `reglamento-escaneado` `usedOcr: true`; 15-page scanned PDF indexed in ~37 s (`pageCount: 15`, OCR); search "¿Qué hay que revisar en la bodega número 7?" → `largo-escaneado.pdf` page 7 (0.827).
+- AC3 — Vector store contains only the 3 live documents; no row, file or vectors of `danado.pdf`.
+- AC4 — `.txt`, empty, same content renamed, duplicate inside the batch → `failed` without retry with Spanish messages; batch of ~50.6 MB → `400` "Los archivos juntos superan el máximo de 50 MB."; no files → `400` "Selecciona al menos un archivo PDF.". Client disconnect in the middle of an OCR import → that document undone.
+- AC5 — API killed while indexing the 15-page scan: 4 files on disk; on restart `Removed incomplete upload … (file without database row)`, 3 files, the 3 complete documents kept.
+- AC6 — Delete `manual-beneficios` → `204`; file gone; its vectors gone from the store.
+- AC7 — Build with style rules: 0 warnings, 0 errors. Tests: 26/26 (fake index: progress, undo + retry, fail twice leaves no trace, invalid files, request validation, listing, delete, clean-up).
+
+Deviations:
+
+- KB §4/§6/§8, `architecture.md` and the frontend docs updated to the new flow (user decision); `documents.status` and `error_message` dropped (migration `SimplifyDocumentsForOneStepUpload`).
+- Progress is reported with an awaited callback (`Func<UploadProgressEvent, Task>`), not `IProgress<T>`: `Progress<T>` runs callbacks on the thread pool, which could reorder events and write to the response concurrently.
+- No `CleanUpIncompleteUploads` input/output files: it returns the removed count.
+
+Simplicity check: one interface (testing need, approved); no queue, no worker, no statuses; one SSE writer reused by BC-07.

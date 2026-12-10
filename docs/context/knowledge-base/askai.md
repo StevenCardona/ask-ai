@@ -74,9 +74,11 @@ Textos de UI viven en un solo lugar por capa:
 ### Reglas de negocio
 
 - Solo PDF (validar extensión y firma `%PDF-`).
-- Tamaño máximo: **50 MB** (`Upload:MaxSizeMb` en config). La board muestra “Max. 10MB” — **autoridad v0.1 = DDS (50 MB)**; si se alinea UI, actualizar i18n y copy, no bajar el límite sin decisión explícita.
-- Duplicados por SHA-256 → `409`.
-- Estados: `Pending` → `Processing` → `Ready` | `Failed`.
+- Se pueden subir **varios PDFs a la vez**; la suma de todos no puede superar **50 MB** (`Upload:MaxSizeMb` en config). La board muestra “Max. 10MB” — **autoridad v0.1 = DDS (50 MB)**; si se alinea UI, actualizar i18n y copy, no bajar el límite sin decisión explícita.
+- **Subir = procesar**: cada PDF se indexa en el momento, uno a la vez (no hay cola ni documentos “pendientes”).
+- **Todo o nada por documento**: un PDF queda completo (archivo + vectores + registro) o no queda nada. Si uno falla, los demás siguen y el que falló se reintenta una vez al final.
+- Duplicados por SHA-256 (también dentro del mismo lote) → se rechazan sin reintento.
+- El frontend recibe el avance en vivo (SSE): empezó, cargado (“Faltan N”), falló, resumen final.
 - Si alguna página usó OCR → `used_ocr = true`.
 - Borrado: vectores → archivo → registro (idempotente). Tras borrar, la IA ya no puede usar ese contenido.
 - Cualquier PDF cargado es consultable por **todos** los usuarios autenticados. El admin solo debe subir documentos aprobados para todos.
@@ -86,12 +88,10 @@ Textos de UI viven en un solo lugar por capa:
 | Clave | Texto |
 | --- | --- |
 | Upload zone | Arrastra un PDF o haz clic para seleccionar |
-| Upload hint | Solo PDF · máx. 50 MB |
-| Status Pending | Pendiente |
-| Status Processing | En proceso… |
-| Status Ready | Procesado |
-| Status Failed | Error |
-| Toast success | Documento subido correctamente |
+| Upload hint | Solo PDF · varios archivos · máx. 50 MB en total |
+| Progreso | Mensajes que envía el backend: “Procesando X (1 de 4)…”, “X cargado. Faltan 3.” |
+| Error de un archivo | Mensaje que envía el backend (ej.: “No se pudo procesar X. Se intentará de nuevo al final.”) |
+| Resumen | “Se cargaron 3 de 4 documentos.” |
 | Delete confirm | ¿Eliminar este documento y sus vectores? |
 
 ---
@@ -145,7 +145,7 @@ La board muestra **clip / adjunto** en el input del chat. En v0.1 **no hay adjun
 | --- | --- | --- |
 | `/login` | Público | Correo y contraseña → redirige a `/chat` |
 | `/chat` | Admin, User | Historial, input texto, micrófono, enviar, progreso SSE |
-| `/admin/documents` | Admin | Subida PDF + tabla (nombre, páginas, tamaño, estado, OCR, fecha, eliminar) |
+| `/admin/documents` | Admin | Subida de varios PDFs con avance en vivo + tabla (nombre, páginas, tamaño, OCR, fecha, eliminar) |
 | `/admin/users` | Admin (opcional) | Crear y desactivar usuarios |
 
 Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo Chat.
@@ -170,7 +170,7 @@ Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo
 
 - Tutea al usuario. Frases cortas.
 - Botones en imperativo o primera persona clara (“Enviar”, “Subir PDF”, “Eliminar”).
-- Estados visibles y honestos (no ocultar `Failed`).
+- Avance y errores visibles y honestos (mostrar cada mensaje de la subida, también los fallos).
 - No prometer fuentes en UI si `ShowSources` está off.
 - No inventar métricas ni pantallas de analítica.
 

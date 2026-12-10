@@ -10,7 +10,7 @@ React client structure for AskAI. Backend contracts come from [`../bc/architectu
 | --- | --- | --- |
 | App | React + Vite + TypeScript | SPA |
 | Routing | react-router | Routes + role guards |
-| Server state | TanStack React Query | Documents list polling, auth/me, history |
+| Server state | TanStack React Query | Documents list, auth/me, history |
 | SSE | `@microsoft/fetch-event-source` | POST SSE for chat (native EventSource cannot POST) |
 | Styles | Tailwind CSS | Map DESIGN tokens; no heavy component library required |
 | i18n | `web/src/i18n/es.ts` | All user-visible Spanish strings |
@@ -82,10 +82,9 @@ Admin nav: Chat + Documentos (+ Usuarios). User nav: Chat only.
 
 ## Documents UX
 
-- Upload zone → `POST /api/documents` (`202`) → invalidate/refetch list.
-- While any row `Pending`/`Processing`, poll `GET /api/documents` every few seconds.
+- Upload zone (several PDFs, 50 MB in total, checked before sending) → `POST /api/documents` and read the SSE events (`started`, `uploaded`, `failed`, `done`); show each event `message`; refetch the list on `done`.
 - Delete → confirm → `DELETE /api/documents/{id}`.
-- Show OCR flag and Failed `error_message` when present.
+- Show the OCR flag.
 - Caption max size: **50 MB** (DDS), not the board’s 10 MB label.
 
 ---
@@ -108,4 +107,4 @@ Shared chrome: icon sidebar + workspace. Empty chat may use robot illustration f
 ## Anti-patterns
 
 - Don’t: ship Analytics/Settings routes, chat paperclip, JWT in localStorage, hardcode Spanish in JSX, call external speech APIs.
-- Do: one i18n module, role-aware nav, polling only while processing, DESIGN tokens consistently.
+- Do: one i18n module, role-aware nav, live upload progress from SSE, DESIGN tokens consistently.

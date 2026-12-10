@@ -132,12 +132,15 @@ Neon: one direct connection string for app and migrations. Migrations are applie
 
 ## Ingestion flow
 
-1. `POST /api/documents` — PDF only (extension + `%PDF-`), ≤ 50 MB, SHA-256 duplicate → `409`.
-2. Save file to `data/uploads`, row `Pending`, return `202`.
-3. One background worker (`Channel<Guid>`) → `Processing`. On startup, re-queue `Pending`/`Processing`.
+Upload = index, in the same request (user decision, BC-06). No queue, no statuses.
+
+1. `POST /api/documents` — multipart field `files` (1..n). Before streaming: at least one file, batch total ≤ `Upload:MaxSizeMb` → else `400`.
+2. Answer `text/event-stream`. Validate each file (`.pdf`, `%PDF-`, not empty, SHA-256 not duplicate in DB or batch) → invalid = `failed` event, no retry.
+3. One file at a time (global lock in `DocumentIndex`, the 4 GB GPU fits one heavy task): save `data/uploads/{id}.pdf` → index → insert row. Any failure undoes that document (vectors, file). Processing failures are retried once after the rest.
 4. `used_ocr` = any page where `Attachment.HasTextOnPageAsync` is false; `page_count` = `Attachment.PageCount`.
 5. `DocumentRag.ImportDocumentAsync(pdf, metadata { Id = documentId, Name = fileName }, "documents")`: page by page, text layer or `LMKitOcr`, chunk, embed, store. Each chunk carries document id, file name and page number.
-6. `Ready`, or `Failed` + `error_message`.
+6. Events: `started`, `uploaded` (`completed`, `remaining`), `failed` (`willRetry`), final `done` (`uploaded`, `failed[]`). Each carries a Spanish `message`.
+7. API start: files without a row (interrupted upload) → their vectors and file are removed.
 
 Delete order: vectors (`DocumentRag.DeleteDocumentAsync(documentId, "documents")`) → file → row (safe to repeat).
 
