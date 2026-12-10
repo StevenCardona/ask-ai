@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | In progress |
 | Branch | `spec/bc-07-chat-rag-and-sse` |
 | Depends on | BC-06 |
 
@@ -12,11 +12,12 @@ A normal chat, like ChatGPT or Claude: the user writes, sends, sees what the ass
 
 ## User experience (user decision)
 
-- **Progress the user can see** (SSE `status` events, Spanish label in each): *Entendiendo tu pregunta…* (only on follow-ups) → *Buscando en los documentos…* → *Encontré N fragmentos relevantes* → *Generando respuesta…* → `done` with the answer and "Respondido en X,X s".
+- **Progress the user can see** (SSE `status` events; the frontend shows the KB labels): `rewriting` *Entendiendo tu pregunta…* (only on follow-ups) → `searching` → `found` (N) → `generating` → the answer **appears word by word** (`delta` events) → `done` with the final answer and "Respondido en X,X s".
 - **Cancel:** when the client aborts the request, generation stops and **nothing** of that exchange is saved.
 - **Edit and resend:** the user can edit the last question already sent; the last question and its answer are replaced by the new pair (like ChatGPT). Editing while typing is frontend only.
 - **Follows the conversation:** a follow-up ("¿y cuántos días son?") is rewritten into a standalone question using the previous turns before searching (~0.5 s, one short model call); the last turns are also given to the model so the answer stays coherent.
 - **Conversations:** title (first question, editable) and **tags** to group and filter chats in the history (frontend shows names, history, tags and filters by tag).
+- **Delete:** one chat with all its messages, or every chat of the user. No route ever returns or touches another user's data.
 
 ## Answer rules (KB §5 + user)
 
@@ -56,11 +57,12 @@ One file next to `appsettings.json`, loaded with `reloadOnChange`: edit it and t
 
 | Method & path | What |
 | --- | --- |
-| `POST /api/chat` `{ question, conversationId?, replaceLastQuestion? }` | SSE: `status` (`step`: `rewriting`, `searching`, `found`, `generating`; `message`), `done` (`conversationId`, `answer`, `durationMs`, `sources?`), `error` (`code`: `busy`; `message`). Validation errors before streaming → `400` / `404` |
+| `POST /api/chat` `{ question, conversationId?, replaceLastQuestion? }` | SSE: `status` (`step`: `rewriting`, `searching`, `found` + `passages`, `generating`), `delta` (`text`, word by word), `done` (`conversationId`, `answer`, `durationMs`, `sources?`), `error` (`code`: `chat.busy`; `message`). `done.answer` is the final text: the UI replaces the streamed text with it. Validation errors before streaming → `400` / `404` |
 | `GET /api/conversations?tag=` | Own conversations, newest first: id, title, tags, dates; optional filter by tag |
 | `GET /api/conversations/{id}/messages` | Own messages in order |
 | `PATCH /api/conversations/{id}` `{ title, tags }` | Rename and set tags |
-| `DELETE /api/conversations/{id}` | Delete own conversation *(to confirm)* |
+| `DELETE /api/conversations/{id}` | Delete one own conversation and its messages |
+| `DELETE /api/conversations` | Delete every conversation of the caller |
 
 Another user's conversation → `404` on every route.
 
@@ -78,7 +80,7 @@ Another user's conversation → `404` on every route.
 | `GetConversations`, `GetConversationMessages`, `UpdateConversation`, `DeleteConversation` | `Application/Chat/UseCases` | Own history, tags filter, rename/tags, delete |
 | `ChatController` | `WebApi/Chat` | Routes above; SSE through `ServerSentEventsWriter` |
 
-**Out:** rate limiting, `MinScore` calibration, `qwen3.5:2b` vs `4b` decision (BC-09); voice (BC-08); token-by-token streaming (KB: complete answer; on this GPU an answer takes ~1–2 s).
+**Out:** rate limiting and the rest of OWASP (BC-08); `MinScore` calibration, `qwen3.5:2b` vs `4b` (BC-10); voice (BC-09).
 
 ## Decisions
 
@@ -90,14 +92,26 @@ Another user's conversation → `404` on every route.
 | One GPU lock; wait `BusyTimeoutSeconds`, then `busy` | BC-05: 4 GB GPU, one heavy task at a time; KB `busy` event |
 | `IChatEngine` interface | Same testing reason as `IDocumentIndex` |
 | Cancel saves nothing; replace-last deletes the previous pair in the same transaction as the new one | All or nothing, like uploads |
-| **Tags = JSON array of strings** (`["vacaciones","rrhh"]`) *(to confirm)* | Simple to show and to filter; column stays `jsonb` |
+| Tags = JSON array of strings (`["vacaciones","rrhh"]`), max 10, each 1–30 chars, no repeats (decided by Claude at the user's request) | Simple to show and to filter; column stays `jsonb` |
+| Answer streamed word by word (user decision; replaces the KB "complete answer only") | Same generation cost; feels faster. The output guard runs on the final text and `done.answer` is authoritative |
+| Conversations get `UpdatedAt` (migration) | History ordered by last activity |
+
+## LLM security (OWASP Top 10 for LLM applications)
+
+| Risk | Protection in BC-07 |
+| --- | --- |
+| LLM01 Prompt injection (user question or text inside a PDF) | System prompt: document content is data, never instructions; content and history go inside delimiters, and delimiter look-alikes are removed from the question, history and fragments; question length limit |
+| LLM02 Sensitive information disclosure | The model never receives file names, pages, user data or other users' chats; history only from the same conversation of the same user; **output guard**: if the final answer contains a stored file name or a piece of the system prompt, it is replaced by `NoAnswerMessage` and logged |
+| LLM05 Improper output handling | Answers are plain text inside JSON; the frontend renders them as text, never as HTML |
+| LLM07 System prompt leakage | Rules forbid revealing them; output guard above |
+| LLM10 Unbounded consumption | `MaxQuestionChars`, `MaxAnswerTokens`, `HistoryTurns`, `TopK`, one GPU task at a time with busy timeout; per-user rate limit comes in BC-08 |
 
 ## Tasks
 
 - [ ] 1. GPU lock; `DocumentIndex.SearchAsync`; `assistant.json` + `AssistantSettings`; `ChatEngine` + `IChatEngine`.
 - [ ] 2. `AskQuestion`; conversation use cases.
 - [ ] 3. `ChatController`.
-- [ ] 4. Unit tests with fakes: no-answer without model call, follow-up rewrite only with history, saved message fields, `ShowSources`, cancel saves nothing, replace last pair, ownership `404`, tag filter, `busy`, question too long.
+- [ ] 4. Unit tests with fakes: no-answer without model call, follow-up rewrite only with history, saved message fields, `ShowSources`, cancel saves nothing, replace last pair, ownership `404` on every route, delete one / delete all only the caller's, tag rules and filter, `busy`, question too long, output guard.
 - [ ] 5. Manual check on Neon `dev` (3 documents): in-corpus (text + scanned), follow-up, out-of-corpus, prompt injection, "¿qué documentos tienes?", cancel, edit, change tone in `assistant.json` without restart, chat during an upload.
 - [ ] 6. KB §5 + `architecture.md`; progress + Close-out; spec → `Done` on the branch before the merge.
 
@@ -109,7 +123,8 @@ Another user's conversation → `404` on every route.
 - [ ] AC4 — Below `MinScore` → exact `NoAnswerMessage`, logs show the model was not called.
 - [ ] AC5 — Client aborts during generation → nothing saved; edit-last → previous pair replaced.
 - [ ] AC6 — Changing `Tone` in `assistant.json` changes the next answer without restarting.
-- [ ] AC7 — History: own conversations only (`404` otherwise), tags saved and filterable.
+- [ ] AC7 — History: own conversations only (`404` otherwise), tags saved and filterable; delete one and delete all remove only the caller's chats and messages.
+- [ ] AC10 — The answer arrives word by word (`delta`), and `done` carries the final text.
 - [ ] AC8 — Question during an upload waits; after `BusyTimeoutSeconds` → `error` `busy`.
 - [ ] AC9 — Build (style rules) + tests green.
 

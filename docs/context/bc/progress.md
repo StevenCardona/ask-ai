@@ -11,6 +11,7 @@ Statuses: `Not started` · `In progress` · `Done` · `Blocked`.
 | BC-04 Documents storage API | Done | Merged into `dev` |
 | BC-05 LM-Kit foundation & spikes | Done | Merged into `dev` |
 | BC-06 Upload and index | Done | Merged into `dev` |
-| BC-07 Chat RAG & SSE | Not started | |
-| BC-08 Audio transcription | Not started | |
-| BC-09 Hardening & calibration | Not started | |
+| BC-07 Chat RAG & SSE | In progress | |
+| BC-08 Security baseline (OWASP) | Not started | |
+| BC-09 Audio transcription | Not started | |
+| BC-10 Hardening & calibration | Not started | |

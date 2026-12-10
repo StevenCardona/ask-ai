@@ -1,10 +1,10 @@
-# BC-09 — Hardening & calibration
+# BC-10 — Hardening & calibration
 
 | Field | Value |
 | --- | --- |
 | Status | Draft |
-| Branch | `spec/bc-09-hardening` |
-| Depends on | BC-08 |
+| Branch | `spec/bc-10-hardening` |
+| Depends on | BC-09 |
 
 ## Goal
 
@@ -14,7 +14,7 @@ The backend is ready for the frontend: rate limits on chat and transcription, `M
 
 **In:**
 
-- ASP.NET `RateLimiter` on `/api/chat` and `/api/audio/transcribe` (limits `[por confirmar]`).
+- Tune the rate limits set in BC-08 with real use.
 - Decide on Neon connection retries (`EnableRetryOnFailure`): the first connection sometimes fails with "unknown host" (local DNS) and stops the app at startup. Deferred by the user in BC-03.
 - Calibration with real text and scanned PDFs; record the chosen values.
 - Trap question list (off-topic, injection, missing data, asking for rules) with expected results.
