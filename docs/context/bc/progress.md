@@ -7,7 +7,7 @@ Statuses: `Not started` · `In progress` · `Done` · `Blocked`.
 | Docs: KB, design, context, specs, AGENTS.md | Done | Base documentation |
 | BC-01 Backend foundation | Done | Merged into `dev` |
 | BC-02 Domain model & database | Done | Merged into `dev`; Neon branch `dev` migrated + seeded |
-| BC-03 Auth & users | Not started | |
+| BC-03 Auth & users | Done | Merged into `dev` |
 | BC-04 Documents storage API | Not started | |
 | BC-05 LM-Kit foundation & spikes | Not started | |
 | BC-06 Ingestion pipeline | Not started | |

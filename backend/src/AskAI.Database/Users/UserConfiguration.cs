@@ -8,15 +8,15 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
-        builder.Property(u => u.FullName).HasMaxLength(150);
-        builder.Property(u => u.Email).HasMaxLength(256);
-        builder.Property(u => u.PasswordHash).HasMaxLength(256);
-        builder.Property(u => u.PhoneNumber).HasMaxLength(30);
-        builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+        builder.Property(user => user.FullName).HasMaxLength(150);
+        builder.Property(user => user.Email).HasMaxLength(256);
+        builder.Property(user => user.PasswordHash).HasMaxLength(256);
+        builder.Property(user => user.PhoneNumber).HasMaxLength(30);
+        builder.Property(user => user.Role).HasConversion<string>().HasMaxLength(20);
 
-        builder.HasIndex(u => u.Email).IsUnique();
+        builder.HasIndex(user => user.Email).IsUnique();
 
-        builder.HasOne<User>().WithMany().HasForeignKey(u => u.CreatedById).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<User>().WithMany().HasForeignKey(u => u.UpdatedById).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(user => user.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(user => user.UpdatedById).OnDelete(DeleteBehavior.Restrict);
     }
 }

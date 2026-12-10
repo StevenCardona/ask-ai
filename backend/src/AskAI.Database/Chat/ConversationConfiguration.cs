@@ -9,11 +9,11 @@ internal sealed class ConversationConfiguration : IEntityTypeConfiguration<Conve
 {
     public void Configure(EntityTypeBuilder<Conversation> builder)
     {
-        builder.Property(c => c.Title).HasMaxLength(200);
-        builder.Property(c => c.Tags).HasColumnType("jsonb");
+        builder.Property(conversation => conversation.Title).HasMaxLength(200);
+        builder.Property(conversation => conversation.Tags).HasColumnType("jsonb");
 
-        builder.HasIndex(c => c.UserId);
+        builder.HasIndex(conversation => conversation.UserId);
 
-        builder.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(conversation => conversation.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

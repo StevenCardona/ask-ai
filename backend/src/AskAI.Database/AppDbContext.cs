@@ -7,20 +7,39 @@ namespace AskAI.Database;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<User> Users => Set<User>();
-    public DbSet<Document> Documents => Set<Document>();
-    public DbSet<Conversation> Conversations => Set<Conversation>();
-    public DbSet<Message> Messages => Set<Message>();
+    public DbSet<User> Users
+    {
+        get { return Set<User>(); }
+    }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    public DbSet<Document> Documents
+    {
+        get { return Set<Document>(); }
+    }
+
+    public DbSet<Conversation> Conversations
+    {
+        get { return Set<Conversation>(); }
+    }
+
+    public DbSet<Message> Messages
+    {
+        get { return Set<Message>(); }
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         // Audit: creation time is set by the entity; who created/updated is set by the use case.
-        foreach (var entry in ChangeTracker.Entries<User>().Where(e => e.State == EntityState.Modified))
+        var modifiedUserEntries = ChangeTracker.Entries<User>().Where(entry => entry.State == EntityState.Modified);
+
+        foreach (var modifiedUserEntry in modifiedUserEntries)
         {
-            entry.Entity.UpdatedAt = DateTime.UtcNow;
+            modifiedUserEntry.Entity.UpdatedAt = DateTime.UtcNow;
         }
 
         return base.SaveChangesAsync(cancellationToken);
