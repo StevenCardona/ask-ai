@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | In progress |
 | Branch | `spec/bc-06-ingestion-pipeline` |
 | Depends on | BC-05 |
 
@@ -73,8 +73,8 @@ Errors before streaming starts (not authenticated, not admin, no files, total si
 | --- | --- |
 | One document at a time, global lock around indexing | 4 GB GPU (BC-05: memory pressure with two heavy tasks); parallel is not faster on one GPU |
 | SSE for progress | One request, live messages; the same mechanism the chat needs (BC-07) |
-| **`IDocumentIndex` interface** (only exception to "concrete classes") | Real testing need: undo, retry and progress are unit-tested with a fake index; the real one needs the GPU |
-| **Remove `Status` and `ErrorMessage` from `documents`** *(to confirm)* | With all-or-nothing, every stored document is ready; failures live only in the upload response and the logs |
+| **`IDocumentIndex` interface** (only exception to "concrete classes", confirmed by the user) | Real testing need: undo, retry and progress are unit-tested with a fake index; the real one needs the GPU |
+| **Remove `Status` and `ErrorMessage` from `documents`** (confirmed by the user) | With all-or-nothing, every stored document is ready; failures live only in the upload response and the logs |
 | One retry for processing failures | Covers transient errors without looping |
 | Total batch size checked against `Upload:MaxSizeMb`; Kestrel limit unchanged (max + 1 MB) | One limit for the whole request, as the user asked |
 
