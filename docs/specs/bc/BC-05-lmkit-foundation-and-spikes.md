@@ -31,7 +31,7 @@ Retire the LM-Kit unknowns before building features on it: the chosen models dow
 | OCR of a PDF page | `VlmOcr(model).RunAsync(attachment, pageIndex)` |
 | Embeddings | `LMKit.Embeddings.Embedder` |
 | Speech (BC-08) | `SpeechToText(model).TranscribeAsync(waveFile, language)` |
-| License | `LicenseManager.SetLicenseKey(key)`; terms in the EULA at https://lm-kit.com/legal/eula/ |
+| License | `LicenseManager.SetLicenseKey(key)`; terms in the [EULA](https://lm-kit.com/legal/eula/) |
 
 ## Model candidates (to confirm in Spike C)
 
