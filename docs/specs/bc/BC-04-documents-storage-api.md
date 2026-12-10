@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | In progress |
 | Branch | `spec/bc-04-documents-storage-api` |
 | Depends on | BC-03 |
 
