@@ -15,6 +15,7 @@ The backend is ready for the frontend: rate limits on chat and transcription, `M
 **In:**
 
 - ASP.NET `RateLimiter` on `/api/chat` and `/api/audio/transcribe` (limits `[por confirmar]`).
+- Decide on Neon connection retries (`EnableRetryOnFailure`): the first connection sometimes fails with "unknown host" (local DNS) and stops the app at startup. Deferred by the user in BC-03.
 - Calibration with real text and scanned PDFs; record the chosen values.
 - Trap question list (off-topic, injection, missing data, asking for rules) with expected results.
 - Short hand-off note for the frontend.
