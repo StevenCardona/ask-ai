@@ -143,7 +143,7 @@ AskAI.Application/
 ```bash
 dotnet build backend/AskAI.slnx
 dotnet test  backend/AskAI.slnx
-dotnet run --project backend/src/AskAI.WebApi        # Scalar: /scalar/v1 · health: /health
+dotnet run --project backend/src/AskAI.WebApi        # opens Scalar (API docs) at /scalar/v1 · health: /health
 dotnet ef migrations add <Name> -p backend/src/AskAI.Database -s backend/src/AskAI.WebApi
 dotnet ef database update      -p backend/src/AskAI.Database -s backend/src/AskAI.WebApi
 ```

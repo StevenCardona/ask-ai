@@ -67,7 +67,7 @@ AskAI.Database/
   Migrations/
 
 AskAI.Infrastructure/
-  Documents/   PdfFileStorage, PDF text/OCR, vector index
+  Documents/   DocumentFileStorage (PDFs on disk), PDF text/OCR, vector index
   Chat/        chat model wrapper
   Audio/       ffmpeg + Whisper
   Shared/      LM-Kit model loading
@@ -105,7 +105,7 @@ public sealed class GetUsersUseCase(AppDbContext db)
 ```json
 {
   "ConnectionStrings": { "Database": "<from .env>" },
-  "Paths": { "Uploads": "./data/uploads", "Vectors": "./data/vectors" },
+  "Paths": { "Uploads": "data/uploads", "Vectors": "data/vectors" },
   "Ai": {
     "ModelsPath": "./models",
     "ChatModel": "<LM-Kit catalog>",
