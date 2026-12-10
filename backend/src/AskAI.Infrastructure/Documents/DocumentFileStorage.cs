@@ -21,4 +21,24 @@ public sealed class DocumentFileStorage(string uploadsDirectory)
     {
         File.Delete(GetFilePath(documentId));
     }
+
+    /// <summary>Ids of every stored PDF, read from the file names.</summary>
+    public IReadOnlyList<Guid> GetStoredDocumentIds()
+    {
+        if (!Directory.Exists(uploadsDirectory))
+        {
+            return [];
+        }
+
+        var storedDocumentIds = new List<Guid>();
+        foreach (var filePath in Directory.EnumerateFiles(uploadsDirectory, "*.pdf"))
+        {
+            if (Guid.TryParse(Path.GetFileNameWithoutExtension(filePath), out var documentId))
+            {
+                storedDocumentIds.Add(documentId);
+            }
+        }
+
+        return storedDocumentIds;
+    }
 }

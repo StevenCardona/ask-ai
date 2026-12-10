@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AskAI.Application.Documents.UseCases.GetDocuments;
 
-/// <summary>Lists every document, newest first, with its processing status.</summary>
+/// <summary>Lists every document, newest first.</summary>
 public sealed class GetDocumentsUseCase(AppDbContext dbContext)
 {
     public async Task<Result<IReadOnlyList<GetDocumentsOutput>>> ExecuteAsync(CancellationToken cancellationToken)
@@ -17,9 +17,7 @@ public sealed class GetDocumentsUseCase(AppDbContext dbContext)
                 document.FileName,
                 document.PageCount,
                 document.SizeBytes,
-                document.Status,
                 document.UsedOcr,
-                document.ErrorMessage,
                 document.CreatedAt))
             .ToListAsync(cancellationToken);
 

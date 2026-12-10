@@ -19,7 +19,7 @@ Ordered UI delivery after BC API is usable (auth + documents + chat SSE at minim
 | 2 | Login + session | `/login`, `auth/me`, guards, logout |
 | 3 | Chat base | Thread UI, composer (text+send), post message without mic |
 | 4 | Chat SSE | Progress steps + duration + error handling |
-| 5 | Documents admin | Upload zone, table, polling, delete confirm |
+| 5 | Documents admin | Multi-file upload zone with SSE progress, table, delete confirm |
 | 6 | Role nav | Admin vs User menu; route protection |
 | 7 | Voice dictation | Mic → transcribe → composer |
 | 8 | Users admin (optional) | Create / deactivate |

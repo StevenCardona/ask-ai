@@ -1,16 +1,16 @@
 using System.Security.Cryptography;
 using AskAI.Application.Shared.Models;
 
-namespace AskAI.Application.Documents.UseCases.UploadDocument;
+namespace AskAI.Application.Documents.UseCases.UploadDocuments;
 
-/// <summary>File checks used only by <see cref="UploadDocumentUseCase"/>: name, size, PDF signature and content hash.</summary>
+/// <summary>File checks used only by <see cref="UploadDocumentsUseCase"/>: name, emptiness, PDF signature and content hash.</summary>
 internal static class PdfUploadHelper
 {
     private const int MaxFileNameLength = 255;
     private static readonly byte[] PdfSignature = "%PDF-"u8.ToArray();
 
-    /// <summary>Returns a validation error for the name or size, or null when both are valid.</summary>
-    public static Error? ValidateNameAndSize(string fileName, long sizeBytes, int maxSizeMb)
+    /// <summary>Returns a validation error for the name or an empty file, or null when both are valid.</summary>
+    public static Error? ValidateNameAndContent(string fileName, long sizeBytes)
     {
         if (!fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
         {
@@ -25,12 +25,6 @@ internal static class PdfUploadHelper
         if (sizeBytes <= 0)
         {
             return Error.Validation("document.empty", "El archivo está vacío.");
-        }
-
-        var maxSizeInBytes = maxSizeMb * 1024L * 1024L;
-        if (sizeBytes > maxSizeInBytes)
-        {
-            return Error.Validation("document.too_large", $"El archivo supera el tamaño máximo de {maxSizeMb} MB.");
         }
 
         return null;

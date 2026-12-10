@@ -9,7 +9,7 @@ One spec = one branch = one merge into `dev`. Next spec starts only after the pr
 | 3 | BC-03 Auth & users | Cookie login, `me`, users admin — sets the use case pattern |
 | 4 | BC-04 Documents storage API | Upload / list / delete PDFs (disk + DB), no AI yet |
 | 5 | BC-05 LM-Kit foundation & spikes | Models load; vector delete + OCR questions answered |
-| 6 | BC-06 Ingestion pipeline | `Pending` → `Ready` / `Failed` with vectors |
+| 6 | BC-06 Upload and index | Upload = index in one step, one by one, all or nothing, SSE progress |
 | 7 | BC-07 Chat RAG & SSE | Grounded answers over SSE; history |
 | 8 | BC-08 Audio transcription | Audio → text |
 | 9 | BC-09 Hardening & calibration | Rate limits, calibrated `MinScore`, trap questions |

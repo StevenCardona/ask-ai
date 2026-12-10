@@ -52,7 +52,7 @@ An ASP.NET Core API (.NET 10) that:
 ## Success
 
 - Spikes closed (delete vectors, OCR page path, speech format)
-- Upload → `Ready` document; ask in-corpus question → grounded answer via Scalar/SSE
+- Upload → indexed document (one step); ask in-corpus question → grounded answer via Scalar/SSE
 - Out-of-corpus / injection attempts → fixed no-answer message
 - Scanned PDF reaches `Ready` with `used_ocr = true` when applicable
 - Admin seed login works; role policies enforce document/user routes

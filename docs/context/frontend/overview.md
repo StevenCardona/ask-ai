@@ -20,7 +20,7 @@ A Vite + React + TypeScript SPA that feels like the AskAI board: sidebar workspa
 | App shell: router, auth guard, dark theme tokens from DESIGN | Not started |
 | Login `/login` | Not started |
 | Chat `/chat` (both roles) — text, SSE steps, duration, mic→transcribe→composer | Not started |
-| Documents `/admin/documents` (Admin) — upload, poll statuses, delete confirm | Not started |
+| Documents `/admin/documents` (Admin) — multi-file upload with live progress, delete confirm | Not started |
 | Users `/admin/users` (Admin, optional) | Not started |
 | `web/src/i18n/es.ts` — all user-visible Spanish strings | Not started |
 | Vite dev proxy so cookie + UI share origin | Not started |
@@ -41,12 +41,12 @@ A Vite + React + TypeScript SPA that feels like the AskAI board: sidebar workspa
 - **Board = atmosphere** — adapt components to DDS rules when they conflict
 - **i18n single file** — no scattered Spanish literals in components
 - **Cookie session** — credentials on API client; no JWT in localStorage
-- **Honest states** — Pending / Processing / Ready / Failed visible
+- **Honest progress** — every upload step and failure message from the backend is shown
 - **BC contract first** — do not invent endpoints or SSE events
 
 ## Success
 
-- Admin can log in, upload PDF, watch status to Ready, ask a question, see SSE steps + answer timing
+- Admin can log in, upload PDFs, watch the live progress, ask a question, see SSE steps + answer timing
 - User can only reach chat; mic fills composer for edit-before-send
 - Empty CMS-like case: no docs → chat still fails closed with fixed no-answer when retrieval empty
 - UI matches AskAI dark system without shipping analytics/attachments
