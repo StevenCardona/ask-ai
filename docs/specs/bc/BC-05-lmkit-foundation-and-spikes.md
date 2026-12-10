@@ -145,7 +145,7 @@ await documentRag.ImportDocumentAsync(new Attachment(pdfPath), metadata, "docume
 - The KB/architecture default `MinScore = 0.55` is too close to out-of-corpus scores. **Starting value 0.65** (in `architecture.md`); calibrated with real PDFs in BC-09.
 ## Follow-ups
 
-- Update the KB (with the user's OK): section 7 says models live in `/models` (they live in LM-Kit's cache folder outside the repo); section 9 "spike pendiente: borrado de vectores" is resolved; license note → free tier.
+- ~~Update the KB~~ — done with the user's OK (model storage, license, OCR, delete spike resolved).
 - BC-06 spec: rewrite ingestion around `DocumentRag` + `LMKitOcr` + `HasTextOnPageAsync`.
 - BC-09: real noisy scans → compare `LMKitOcr` vs `VlmOcr`; calibrate `MinScore`; decide `qwen3.5:2b` vs `qwen3.5:4b` with trap questions.
 - Global `dotnet-ef` tool update (carried over).
