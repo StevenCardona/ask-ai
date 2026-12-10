@@ -9,7 +9,7 @@ Statuses: `Not started` · `In progress` · `Done` · `Blocked`.
 | BC-02 Domain model & database | Done | Merged into `dev`; Neon branch `dev` migrated + seeded |
 | BC-03 Auth & users | Done | Merged into `dev` |
 | BC-04 Documents storage API | Done | Merged into `dev` |
-| BC-05 LM-Kit foundation & spikes | Not started | |
+| BC-05 LM-Kit foundation & spikes | Done | Merged into `dev` |
 | BC-06 Ingestion pipeline | Not started | |
 | BC-07 Chat RAG & SSE | Not started | |
 | BC-08 Audio transcription | Not started | |
