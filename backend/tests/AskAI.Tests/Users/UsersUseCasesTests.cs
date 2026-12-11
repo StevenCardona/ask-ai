@@ -1,5 +1,5 @@
 using AskAI.Application.Shared.Models;
-using AskAI.Application.Tests.Shared;
+using AskAI.Tests.Shared;
 using AskAI.Application.Users.UseCases.CreateUser;
 using AskAI.Application.Users.UseCases.DeleteUser;
 using AskAI.Application.Users.UseCases.GetUsers;
@@ -10,7 +10,7 @@ using AskAI.Models.Users;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace AskAI.Application.Tests.Users;
+namespace AskAI.Tests.Users;
 
 public class UsersUseCasesTests
 {

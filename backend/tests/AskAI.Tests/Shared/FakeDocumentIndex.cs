@@ -1,6 +1,6 @@
 using AskAI.Infrastructure.Documents;
 
-namespace AskAI.Application.Tests.Shared;
+namespace AskAI.Tests.Shared;
 
 /// <summary>In-memory stand-in for the LM-Kit document index. Can be told to fail a file and what a search returns.</summary>
 internal sealed class FakeDocumentIndex : IDocumentIndex

@@ -7,6 +7,6 @@
     <Project Path="src/AskAI.WebApi/AskAI.WebApi.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/AskAI.Application.Tests/AskAI.Application.Tests.csproj" />
+    <Project Path="tests/AskAI.Tests/AskAI.Tests.csproj" />
   </Folder>
 </Solution>

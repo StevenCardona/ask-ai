@@ -1,6 +1,6 @@
 # BC — Architecture
 
-How the AskAI backend is built. Rules for agents: [`AGENTS.md`](../../../AGENTS.md). Delivery: [`specs/bc/`](../../specs/bc/README.md).
+How the AskAI backend is built. Rules for agents: [`AGENTS.md`](../../../AGENTS.md). API contract: [`api-reference.md`](./api-reference.md). Security: [`security.md`](./security.md).
 
 ---
 
@@ -9,19 +9,16 @@ How the AskAI backend is built. Rules for agents: [`AGENTS.md`](../../../AGENTS.
 | Layer | Choice |
 | --- | --- |
 | Runtime | .NET 10, ASP.NET Core controllers (`[ApiController]`) |
-| Database | PostgreSQL on **Neon**, EF Core (Npgsql) |
-| Auth | Own `users` table (role `Admin` / `User`), PBKDF2 password hash, built-in cookie authentication |
+| Database | PostgreSQL on **Neon**, EF Core (Npgsql), snake_case names (`EFCore.NamingConventions`) |
+| Auth | Own `users` table (role `Admin` / `User`), PBKDF2-SHA256 hash (600k iterations), built-in cookie authentication |
 | AI | LM-Kit.NET 2026.12.1, free tier (no license key), CUDA 13 backend |
-| Models | Chat `qwen3.5:2b`, embeddings `embeddinggemma-2` (both fully on the 4 GB GPU); cached by LM-Kit in its own folder outside the repo |
-| OCR | `LMKitOcr` (native, CPU, no model, Spanish) for pages without text |
+| Models | Chat `qwen3.5:2b`, embeddings `embeddinggemma-2`, speech `whisper-small` — all on the 4 GB GPU; cached by LM-Kit outside the repo |
+| OCR | `LMKitOcr` (native, CPU, Spanish) for pages without a text layer |
 | Vectors | LM-Kit `DocumentRag` on a `FileSystemVectorStore` → `data/vectors` (collection `documents`) |
 | PDF files | Disk → `data/uploads/{documentId}.pdf` |
-| Speech | LM-Kit Whisper (`whisper-small`, GPU); the browser sends WAV, no ffmpeg |
-| Logs | Serilog (console + file) |
-| API docs | OpenAPI + Scalar |
-| Tests | xunit |
-
-Models load once at startup (`AiModels`). Inference concurrency is limited when the first caller arrives (BC-07).
+| Logs | Serilog (console + `logs/askai-<date>.log`) |
+| API docs | OpenAPI + Scalar at `/scalar/v1` (Development); summaries come from the controllers' XML comments |
+| Tests | xunit, EF Core InMemory, hand-written fakes |
 
 ---
 
@@ -30,15 +27,16 @@ Models load once at startup (`AiModels`). Inference concurrency is limited when 
 ```text
 backend/
   AskAI.slnx
-  Directory.Build.props        net10.0, Nullable, ImplicitUsings, TreatWarningsAsErrors
+  Directory.Build.props        net10.0, Nullable, ImplicitUsings, TreatWarningsAsErrors, EnforceCodeStyleInBuild
+  .editorconfig                style rules (braces, no expression bodies, naming) — breaking them fails the build
   src/
     AskAI.Models/              Entities + enums
-    AskAI.Database/            AppDbContext, configurations, migrations
-    AskAI.Infrastructure/      File storage, LM-Kit (documents, chat, speech)
+    AskAI.Database/            AppDbContext, EF configurations, migrations, password hasher, user seeder
+    AskAI.Infrastructure/      PDF storage, LM-Kit (document index, chat engine, speech), GPU lock
     AskAI.Application/         Use cases
-    AskAI.WebApi/              Endpoints, Program.cs
+    AskAI.WebApi/              Controllers, security wiring, Program.cs, appsettings.json, assistant.json
   tests/
-    AskAI.Application.Tests/
+    AskAI.Tests/               Use cases and security rules, one folder per context
 ```
 
 ### References
@@ -48,148 +46,116 @@ WebApi ──► Application ──► Database ──────► Models
                       └──► Infrastructure ─► Models
 ```
 
-Each layer uses only the layers below. WebApi references Database and Infrastructure only to register them in `Program.cs`. Use cases use `AppDbContext` directly (no repositories).
-
-Each project has one `DependencyInjection.cs` (`AddDatabase`, `AddInfrastructure`, `AddApplication`).
+Each layer uses only the layers below. WebApi references Database and Infrastructure only to register them in `Program.cs`. Use cases use `AppDbContext` directly (no repositories). Each project has one `DependencyInjection.cs` (`AddDatabase`, `AddInfrastructure`, `AddApplication`).
 
 ### Folders — same pattern in every project
 
-Contexts: `Auth`, `Users`, `Documents`, `Chat`, `Audio`. Code reused by 2+ contexts goes in `Shared/`. A folder is created only when the first file for it exists.
+Contexts: `Auth`, `Users`, `Documents`, `Chat`, `Audio`. Code reused by 2+ contexts goes in `Shared/`. A folder exists only when it has a file.
 
 ```text
-AskAI.Models/
-  Users/User.cs
-  Documents/Document.cs  Documents/DocumentStatus.cs
-  Chat/Conversation.cs  Chat/Message.cs
+AskAI.Models/          Users/ User, UserRole · Documents/ Document · Chat/ Conversation, Message, MessageRole
 
-AskAI.Database/
-  AppDbContext.cs
-  Users/UserConfiguration.cs
-  Documents/DocumentConfiguration.cs
-  Migrations/
+AskAI.Database/        AppDbContext · <Context>/<Entity>Configuration · Users/ PasswordHasher, UserSeeder · Migrations/
 
-AskAI.Infrastructure/
-  Documents/   DocumentFileStorage (PDFs on disk), document indexing (DocumentRag)
-  Chat/        chat model wrapper
-  Audio/       SpeechTranscriber (Whisper)
-  Shared/Ai/   AiModels (LM-Kit models loaded at startup), AiSettings
+AskAI.Infrastructure/  Documents/ DocumentFileStorage, IDocumentIndex + DocumentIndex, PdfTooManyPagesException
+                       Chat/ IChatEngine + ChatEngine, AssistantSettings
+                       Audio/ ISpeechTranscriber + SpeechTranscriber
+                       Shared/Ai/ AiModels (models loaded at startup), AiSettings, GpuLock
 
-AskAI.Application/
-  Users/UseCases/GetUsers/GetUsersUseCase.cs + GetUsersInput.cs + GetUsersOutput.cs
-  Shared/Helpers/
-  Shared/Models/Result.cs  Shared/Models/Error.cs
+AskAI.Application/     <Context>/UseCases/<Name>/ <Name>UseCase + <Name>Input / <Name>Output (+ helpers used only there)
+                       Shared/Helpers/ UserFields, PortalUsers, OwnedConversations, SensitiveData
+                       Shared/Models/ Result, Error, SecuritySettings
 
-AskAI.WebApi/
-  Users/UsersController.cs          [Route("api/users")], one method per use case
-  Shared/ApiController.cs           base controller: CurrentUserId + Result → HTTP
-  Shared/Auth/CookieAuth.cs         cookie auth + per-request check
-  Program.cs
+AskAI.WebApi/          <Context>/<Context>Controller   one per context, one method per use case
+                       Shared/ApiController            CurrentUserId + Result → HTTP (ProblemDetails with "code")
+                       Shared/Auth/CookieAuth          cookie, policies, per-request session check
+                       Shared/Security/                ApiSecurity (all security wiring), RateLimiting, RequestBodyLimits, SecurityHeaders
+                       Shared/Sse/ServerSentEventsWriter
 ```
 
 ### Use case shape
 
 ```csharp
-public sealed class GetUsersUseCase(AppDbContext db)
+public sealed class UpdateConversationUseCase(AppDbContext dbContext)
 {
-    public async Task<Result<GetUsersOutput>> ExecuteAsync(GetUsersInput input, CancellationToken ct) { ... }
+    public async Task<Result> ExecuteAsync(Guid actorId, Guid conversationId, UpdateConversationInput input, CancellationToken cancellationToken)
+    {
+        // validate → load (owned by actorId) → change → SaveChanges
+    }
 }
 ```
 
-- Expected failures return `Result.Failure(Error)`; WebApi turns them into HTTP status + ProblemDetails (400, 401, 403, 404, 409).
-- Use cases are registered in `AddApplication()`.
+- Expected failures return an `Error` (`Validation`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Busy`); `ApiController` turns them into 400 / 401 / 403 / 404 / 409 / 503 ProblemDetails with the error `code`. Exceptions are only for the unexpected.
+- The acting user's id (`actorId`) is always passed in from the controller (`CurrentUserId`); data of other users is filtered by it, never trusted from the request.
+- Use cases are concrete classes registered in `AddApplication()`.
+- **Interfaces only for GPU-backed services** (`IDocumentIndex`, `IChatEngine`, `ISpeechTranscriber`), so use cases can be tested with fakes and without a GPU. Nothing else gets an interface.
+- Streaming use cases (upload, chat) take a `Func<TEvent, Task> reportProgress` callback; the controller writes each event as SSE. Checks that can still answer with a normal status (`ValidateRequest…`) run before the stream starts.
+
+### Startup (`Program.cs`)
+
+Load `.env` → read config → register layers and settings → `AddApiSecurity()` → build → seed demo users → load AI models and the document index → clean up interrupted uploads → request logging → `UseApiSecurity()` → Scalar (Development) → `/health` → controllers.
 
 ---
 
 ## Configuration
 
-`appsettings.json` holds defaults; secrets come from `.env` (Development) or environment variables. Template: [`.env.example`](../../../.env.example).
+`appsettings.json` holds defaults; secrets come from `/.env` (loaded at startup, gitignored) or environment variables (`Section__Key`). Template: [`.env.example`](../../../.env.example).
 
-**Everything that shapes the assistant** (prompts, tone, style, user messages, retrieval and generation limits) lives in `AskAI.WebApi/assistant.json`, section `Assistant`, which reloads on change: edit it and the next question uses it, no restart, no code. Prompt templates use `{Placeholders}`.
+**Everything that shapes the assistant** (prompts, tone, style, user messages, retrieval and generation limits) lives in `AskAI.WebApi/assistant.json`, section `Assistant`, which reloads on change: edit it and the next question uses it — no restart, no code. Prompt templates use `{Placeholders}`.
 
-```json
-{
-  "ConnectionStrings": { "Database": "<from .env>" },
-  "Paths": { "Uploads": "data/uploads", "Vectors": "data/vectors" },
-  "Ai": {
-    "ChatModel": "qwen3.5:2b",
-    "EmbeddingModel": "embeddinggemma-2"
-  },
-  "Upload": { "MaxSizeMb": 50 },
-  "Audio": { "MaxSeconds": 60, "MaxSizeMb": 10, "MaxPreviousTextChars": 500, "BusyTimeoutSeconds": 5 }
-}
-```
+Settings classes live next to their main user (the rule: the project and folder of the code that reads them).
+
+| Section | Class | File | Holds |
+| --- | --- | --- | --- |
+| `ConnectionStrings:Database` | — | `.env` | Neon connection string (secret) |
+| `Seed:Admin`, `Seed:User` | `SeedUser` | `.env` → `Database/Users/UserSeeder.cs` | Demo accounts (secret) |
+| `Paths` | — | `appsettings.json` → `Program.cs` | `Uploads`, `Vectors` folders |
+| `Ai` | `AiSettings` | `Infrastructure/Shared/Ai/` | Model ids (chat, embeddings, speech) |
+| `Assistant` | `AssistantSettings` | `assistant.json` → `Infrastructure/Chat/` | Prompts, tone, style, messages, `MaxQuestionChars`, `HistoryTurns`, `BusyTimeoutSeconds`, `ShowSources`, `Retrieval` (`TopK`, `MinScore`, `MaxScoreGap`), `Generation` (token limits) |
+| `Upload` | `UploadSettings` | `Application/Documents/UseCases/UploadDocuments/` | `MaxSizeMb` (batch), `MaxPagesPerDocument` |
+| `Audio` | `AudioSettings` | `Application/Audio/UseCases/TranscribeAudio/` | `MaxSeconds`, `MaxSizeMb`, `MaxPreviousTextChars`, `BusyTimeoutSeconds` |
+| `Security` | `SecuritySettings` | `Application/Shared/Models/` | `MinPasswordLength`, `LockoutFailedAttempts`, `LockoutMinutes` |
+| `RateLimits` | `RateLimitSettings` | `WebApi/Shared/Security/RateLimiting.cs` | `Login`, `Chat`, `Upload`, `Transcribe` (permits per window) |
+| `Cors:AllowedOrigins` | — | `appsettings.json` → `ApiSecurity` | Empty = CORS closed |
 
 Neon: one direct connection string for app and migrations. Migrations are applied by hand (`dotnet ef database update`), not at startup.
 
 ---
 
+## GPU lock
+
+The 4 GB GPU runs one heavy AI task at a time. `GpuLock` (one semaphore, singleton) wraps every import, delete of vectors, question (rewrite + search + answer, one turn) and transcription.
+
+| Caller | Waits | If the GPU stays busy |
+| --- | --- | --- |
+| Upload (per file) | As long as needed | — |
+| Question | `Assistant:BusyTimeoutSeconds` (30 s) | SSE `error` `chat.busy` |
+| Dictation | `Audio:BusyTimeoutSeconds` (5 s) | `503 audio.busy` |
+
 ## Ingestion flow
 
-Upload = index, in the same request (user decision, BC-06). No queue, no statuses.
+Upload = index, in the same request. No queue, no statuses.
 
-1. `POST /api/documents` — multipart field `files` (1..n). Before streaming: at least one file, batch total ≤ `Upload:MaxSizeMb` → else `400`.
-2. Answer `text/event-stream`. Validate each file (`.pdf`, `%PDF-`, not empty, SHA-256 not duplicate in DB or batch) → invalid = `failed` event, no retry.
-3. One file at a time (global lock in `DocumentIndex`, the 4 GB GPU fits one heavy task): save `data/uploads/{id}.pdf` → index → insert row. Any failure undoes that document (vectors, file). Processing failures are retried once after the rest.
-4. `used_ocr` = any page where `Attachment.HasTextOnPageAsync` is false; `page_count` = `Attachment.PageCount`.
-5. `DocumentRag.ImportDocumentAsync(pdf, metadata { Id = documentId, Name = fileName }, "documents")`: page by page, text layer or `LMKitOcr`, chunk, embed, store. Each chunk carries document id, file name and page number.
-6. Events: `started`, `uploaded` (`completed`, `remaining`), `failed` (`willRetry`), final `done` (`uploaded`, `failed[]`). Each carries a Spanish `message`.
-7. API start: files without a row (interrupted upload) → their vectors and file are removed.
+1. `POST /api/documents` — multipart `files` (1..n). Before streaming: at least one file, batch total ≤ `Upload:MaxSizeMb` → else `400`.
+2. Answer `text/event-stream`. Validate each file (`.pdf` name without control characters, not empty, `%PDF-` signature, no `/Encrypt`, SHA-256 not duplicated in DB or batch) → invalid = `failed` event, no retry.
+3. One file at a time: save `data/uploads/{id}.pdf` → index (≤ `MaxPagesPerDocument` pages) → insert row. Any failure undoes that document (vectors, file). Processing failures are retried once after the rest.
+4. `DocumentRag.ImportDocumentAsync(pdf, metadata { Id, Name }, "documents")`: page by page, text layer or `LMKitOcr`, chunk, embed, store. `used_ocr` = any page without a text layer.
+5. API start: files without a row (interrupted upload) → their vectors and file are removed.
 
-Delete order: vectors (`DocumentRag.DeleteDocumentAsync(documentId, "documents")`) → file → row (safe to repeat).
+Delete order: vectors → file → row (safe to repeat).
 
-## Query flow (RAG, BC-07)
+## Query flow (RAG)
 
-A ChatGPT-like chat. One `GpuLock` turn per question (rewrite + search + answer), shared with uploads; if the GPU stays busy `BusyTimeoutSeconds` → `error` `chat.busy`.
-
-1. `POST /api/chat` `{ question, conversationId?, replaceLastQuestion? }` — validated before streaming (length, own conversation → else `400` / `404`).
-2. Follow-up (the conversation has turns) → rewrite into a standalone question with the last `HistoryTurns` turns.
+1. `POST /api/chat` `{ question, conversationId?, replaceLastQuestion? }` — validated before streaming (length, own conversation, something to replace).
+2. Inside one `GpuLock` turn: follow-up (the conversation has turns) → rewrite into a standalone question with the last `HistoryTurns` turns.
 3. Search `TopK` fragments ≥ `MinScore`; drop those more than `MaxScoreGap` below the best.
 4. Nothing left → `NoAnswerMessage`, model not called.
-5. Otherwise system prompt (rules + `{Tone}` + `{Style}`) + history + **fragment text only** (never file names, pages or uploader) → answer streamed word by word (`delta`); greedy, no reasoning, `MaxAnswerTokens`.
-6. Output guard: an answer mentioning a stored file name or repeating the system prompt is replaced by `NoAnswerMessage`.
+5. Otherwise system prompt (rules + `{Tone}` + `{Style}`) + history + **fragment text only** (never file names, pages or uploader) → answer streamed (`delta`); greedy, no reasoning, `MaxAnswerTokens`.
+6. Output guard (`AnswerGuard`): an answer mentioning a stored file name or repeating the system prompt becomes `NoAnswerMessage`.
 7. Save question + answer in one `SaveChanges` (`duration_ms`, `top_score`, `sources_json`); editing replaces the last pair. Client abort → nothing saved. `done` carries the final answer; `sources` only if `ShowSources`.
 
-LLM security (OWASP LLM Top 10): prompt sections are delimited and look-alike delimiters are stripped from question, history and fragments; rules say content is data, never instructions, and never reveal the configuration; the output guard covers leaks; length, token, history and top-K limits bound the cost.
+LLM security (OWASP LLM Top 10): prompt sections are delimited and look-alike delimiters are stripped from question, history and fragments; the rules say content is data, never instructions, and never reveal the configuration; the output guard covers leaks; length, token, history and top-K limits bound the cost.
 
----
+## Voice dictation
 
-## Voice dictation (BC-09)
-
-Phrase by phrase: the frontend records with the Web Audio API, detects a short pause, encodes that phrase as WAV and posts it with `previousText` (the text already in the box, given to Whisper as context). The backend validates (WAV, ≤ `Audio:MaxSeconds`, ≤ `Audio:MaxSizeMb`), takes the `GpuLock` with a short wait (`Audio:BusyTimeoutSeconds` → `503 audio.busy`) and returns `{ text }`. Silence → empty text (`SuppressHallucinations` + voice activity detection). Audio stays in memory; neither audio nor text is logged.
-
-## Endpoints
-
-No public registration; demo admin and demo user seeded from `Seed:*` config.
-
-| Method & path | Role | Spec |
-| --- | --- | --- |
-| `GET /health` | Public | BC-01 |
-| `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me` | Public / Auth / Auth | BC-03 |
-| `GET, POST /api/users` · `PUT, DELETE /api/users/{id}` · `PATCH /api/users/{id}/status` | Admin (portal users only; admins are never managed by the API) | BC-03 |
-| `GET, POST /api/documents` · `DELETE /api/documents/{id}` | Admin | BC-04 |
-| `POST /api/chat` (SSE) | Auth | BC-07 |
-| `GET, DELETE /api/conversations` (`?tag=`) · `GET /{id}/messages` · `PATCH, DELETE /{id}` | Auth, own conversations only | BC-07 |
-| `POST /api/audio/transcribe` (multipart `audio` WAV + optional `previousText`) → `{ text }` | Auth | BC-09 |
-
-### SSE contract (`POST /api/chat`)
-
-```text
-event: status   data: {"step":"rewriting"}
-event: status   data: {"step":"searching"}
-event: status   data: {"step":"found","passages":1}
-event: status   data: {"step":"generating"}
-event: delta    data: {"text":"Tienes "}
-event: delta    data: {"text":"derecho "}
-event: done     data: {"conversationId":"…","answer":"Tienes derecho a 15 días hábiles…","durationMs":600}
-event: error    data: {"code":"chat.busy","message":"…"}
-```
-
-Steps: `rewriting` (follow-ups only) · `searching` · `found` · `generating`, then `delta` events, then `done` or `error`. `done.answer` replaces the streamed text.
-
----
-
-## Security
-
-OWASP Top 10 and OWASP Top 10 for LLM, explained protection by protection (risk, code, config, verification): **[`security.md`](./security.md)**.
-
-In short: authenticated by default + admin policy + per-request session check + owner filter on chats; PBKDF2 passwords, lockout, 10-char minimum; rate limits on login, chat and upload; 1 MB body limit (uploads apart); security headers; HTTPS/HSTS/`Secure` cookie outside development; CORS from config; hardened uploads; security events logged with masked emails; LLM prompt-injection and leak protections. Every question and answer is stored (audit).
+Phrase by phrase: the frontend records with the Web Audio API, detects a short pause, encodes that phrase as WAV and posts it with `previousText` (the text already in the box, given to Whisper as context). The backend validates (WAV, ≤ `Audio:MaxSeconds`, ≤ `Audio:MaxSizeMb`), takes the `GpuLock` with a short wait and returns `{ text }`. Silence → empty text (`SuppressHallucinations` + voice activity detection). Audio stays in memory; neither audio nor text is logged.

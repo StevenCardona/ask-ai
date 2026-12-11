@@ -3,14 +3,13 @@ using AskAI.Application;
 using AskAI.Application.Audio.UseCases.TranscribeAudio;
 using AskAI.Application.Documents.UseCases.CleanUpIncompleteUploads;
 using AskAI.Application.Documents.UseCases.UploadDocuments;
+using AskAI.Application.Shared.Models;
 using AskAI.Database;
 using AskAI.Database.Users;
 using AskAI.Infrastructure;
 using AskAI.Infrastructure.Chat;
 using AskAI.Infrastructure.Documents;
 using AskAI.Infrastructure.Shared.Ai;
-using AskAI.Application.Shared.Models;
-using AskAI.WebApi.Shared.Auth;
 using AskAI.WebApi.Shared.Security;
 using Scalar.AspNetCore;
 using Serilog;
@@ -29,24 +28,7 @@ var uploadsPath = builder.Configuration["Paths:Uploads"]
     ?? throw new InvalidOperationException("Missing configuration 'Paths:Uploads'.");
 var vectorsPath = builder.Configuration["Paths:Vectors"]
     ?? throw new InvalidOperationException("Missing configuration 'Paths:Vectors'.");
-var uploadSettings = builder.Configuration.GetSection("Upload").Get<UploadSettings>() ?? new UploadSettings();
 var aiSettings = builder.Configuration.GetSection("Ai").Get<AiSettings>() ?? new AiSettings();
-var rateLimitSettings = builder.Configuration.GetSection("RateLimits").Get<RateLimitSettings>() ?? new RateLimitSettings();
-var allowedCorsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-var isDevelopment = builder.Environment.IsDevelopment();
-
-// Security (docs/context/bc/security.md): 1 MB bodies by default (uploads get their own limit below) and no "Server" banner.
-builder.WebHost.ConfigureKestrel(kestrelOptions =>
-{
-    kestrelOptions.Limits.MaxRequestBodySize = RequestBodyLimits.DefaultMaxBodyBytes;
-    kestrelOptions.AddServerHeader = false;
-});
-var audioSettings = builder.Configuration.GetSection("Audio").Get<AudioSettings>() ?? new AudioSettings();
-var largerBodyLimits = new Dictionary<string, long>
-{
-    ["/api/documents"] = (uploadSettings.MaxSizeMb + 1) * 1024L * 1024L,
-    ["/api/audio/transcribe"] = (audioSettings.MaxSizeMb + 1) * 1024L * 1024L
-};
 
 builder.Services.AddSerilog(loggerConfiguration =>
 {
@@ -56,27 +38,18 @@ builder.Services.AddSerilog(loggerConfiguration =>
         .WriteTo.File("logs/askai-.log", rollingInterval: RollingInterval.Day);
 });
 
+// Layers (docs/context/bc/architecture.md) and the configuration sections they read.
 builder.Services.AddDatabase(databaseConnectionString);
 builder.Services.AddInfrastructure(uploadsPath, vectorsPath, aiSettings);
 builder.Services.AddApplication();
 builder.Services.Configure<UploadSettings>(builder.Configuration.GetSection("Upload"));
-builder.Services.Configure<AssistantSettings>(builder.Configuration.GetSection("Assistant"));
-builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
 builder.Services.Configure<AudioSettings>(builder.Configuration.GetSection("Audio"));
-builder.Services.AddCookieAuth(isDevelopment);
-builder.Services.AddRequestRateLimits(rateLimitSettings);
+builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
+builder.Services.Configure<AssistantSettings>(builder.Configuration.GetSection("Assistant"));
 
-// CORS stays closed unless the frontend origin is configured (in development the Vite proxy makes it same-origin).
-if (allowedCorsOrigins.Length > 0)
-{
-    builder.Services.AddCors(corsOptions =>
-    {
-        corsOptions.AddDefaultPolicy(corsPolicy =>
-        {
-            corsPolicy.WithOrigins(allowedCorsOrigins).AllowCredentials().AllowAnyHeader().AllowAnyMethod();
-        });
-    });
-}
+// Security (docs/context/bc/security.md): body limits, cookie auth, rate limits, CORS.
+builder.AddApiSecurity();
+
 builder.Services.AddControllers()
     .AddJsonOptions(jsonOptions =>
     {
@@ -105,36 +78,10 @@ await using (var startupScope = app.Services.CreateAsyncScope())
     await cleanUpIncompleteUploadsUseCase.ExecuteAsync(CancellationToken.None);
 }
 
-// Bad requests rejected by the server itself (for example a body over the limit → 413) keep their own status;
-// anything else is a 500 without details (OWASP A05).
-app.UseExceptionHandler(new ExceptionHandlerOptions
-{
-    StatusCodeSelector = exception =>
-    {
-        return exception is BadHttpRequestException badRequest ? badRequest.StatusCode : StatusCodes.Status500InternalServerError;
-    }
-});
-app.UseStatusCodePages();
-
-if (!isDevelopment)
-{
-    // OWASP A02: HTTPS only outside development (HSTS tells browsers to never try plain HTTP again).
-    app.UseHsts();
-    app.UseHttpsRedirection();
-}
-
-app.UseSecurityHeaders();
-app.UseRouteBodyLimits(largerBodyLimits);
 app.UseSerilogRequestLogging();
 
-if (allowedCorsOrigins.Length > 0)
-{
-    app.UseCors();
-}
-
-app.UseAuthentication();
-app.UseAuthorization();
-app.UseRateLimiter();
+// Error handling, HTTPS, security headers, body limits, CORS, authentication, authorization, rate limiting.
+app.UseApiSecurity();
 
 if (app.Environment.IsDevelopment())
 {

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace AskAI.Application.Users.UseCases.UpdateUser;
 
+/// <summary>Edits a portal user's name, email and phone, and its password only when a new one is sent.</summary>
 public sealed class UpdateUserUseCase(AppDbContext dbContext, IOptions<SecuritySettings> securitySettings)
 {
     public async Task<Result> ExecuteAsync(Guid actorId, Guid userId, UpdateUserInput input, CancellationToken cancellationToken)

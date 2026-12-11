@@ -1,6 +1,6 @@
 using AskAI.Database.Users;
 
-namespace AskAI.Application.Tests.Users;
+namespace AskAI.Tests.Users;
 
 public class PasswordHasherTests
 {

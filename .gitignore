@@ -7,8 +7,9 @@ appsettings.*.local.json
 
 # Runtime data and models (never commit)
 data/
-models/
 logs/
+# Root only: "models/" would also hide code folders such as Shared/Models (Windows ignores case).
+/models/
 
 # .NET
 bin/

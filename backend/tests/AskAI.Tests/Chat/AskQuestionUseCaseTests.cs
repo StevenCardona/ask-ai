@@ -1,6 +1,6 @@
 using AskAI.Application.Chat.UseCases.AskQuestion;
 using AskAI.Application.Shared.Models;
-using AskAI.Application.Tests.Shared;
+using AskAI.Tests.Shared;
 using AskAI.Database;
 using AskAI.Infrastructure.Chat;
 using AskAI.Infrastructure.Documents;
@@ -10,7 +10,7 @@ using AskAI.Models.Documents;
 using AskAI.Models.Users;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AskAI.Application.Tests.Chat;
+namespace AskAI.Tests.Chat;
 
 public sealed class AskQuestionUseCaseTests : IDisposable
 {

@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <!-- Unit tests can reach internal helpers (for example PdfUploadHelper) without making them public. -->
-    <InternalsVisibleTo Include="AskAI.Application.Tests" />
+    <InternalsVisibleTo Include="AskAI.Tests" />
   </ItemGroup>
 
 </Project>

@@ -65,6 +65,7 @@ public sealed class DocumentsController(
         }
     }
 
+    /// <summary>Lists every document, newest first.</summary>
     [HttpGet]
     public async Task<IActionResult> GetDocuments(CancellationToken cancellationToken)
     {
@@ -72,6 +73,7 @@ public sealed class DocumentsController(
         return FromResult(documentsResult);
     }
 
+    /// <summary>Deletes a document; from then on the assistant can no longer use it.</summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteDocument(Guid id, CancellationToken cancellationToken)
     {

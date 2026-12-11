@@ -3,7 +3,7 @@ using AskAI.Database.Users;
 using AskAI.Models.Users;
 using Microsoft.EntityFrameworkCore;
 
-namespace AskAI.Application.Tests.Shared;
+namespace AskAI.Tests.Shared;
 
 /// <summary>A fresh in-memory database per test, with a helper to add users.</summary>
 internal static class TestDb

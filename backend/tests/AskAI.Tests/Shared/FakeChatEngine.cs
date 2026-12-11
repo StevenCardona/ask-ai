@@ -1,6 +1,6 @@
 using AskAI.Infrastructure.Chat;
 
-namespace AskAI.Application.Tests.Shared;
+namespace AskAI.Tests.Shared;
 
 /// <summary>Stand-in for the chat model: returns a fixed answer word by word and records what it received.</summary>
 internal sealed class FakeChatEngine : IChatEngine

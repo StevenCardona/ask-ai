@@ -1,7 +1,7 @@
 namespace AskAI.Infrastructure.Shared.Ai;
 
 /// <summary>
-/// The 4 GB GPU runs one heavy AI task at a time (BC-05). Uploads, searches and answers all go through this lock,
+/// The 4 GB GPU runs one heavy AI task at a time. Uploads, searches and answers all go through this lock,
 /// so they never overlap.
 /// </summary>
 public sealed class GpuLock : IDisposable

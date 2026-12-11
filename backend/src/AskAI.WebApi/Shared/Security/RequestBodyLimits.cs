@@ -11,7 +11,7 @@ public static class RequestBodyLimits
 {
     public const long DefaultMaxBodyBytes = 1024 * 1024;
 
-    /// <param name="maxBodyBytesByPostPath">POST route path → maximum body size in bytes.</param>
+    /// <summary>Gives the listed POST routes ("maxBodyBytesByPostPath": path → bytes) their own body limit.</summary>
     public static IApplicationBuilder UseRouteBodyLimits(this IApplicationBuilder app, IReadOnlyDictionary<string, long> maxBodyBytesByPostPath)
     {
         return app.Use(async (context, next) =>
