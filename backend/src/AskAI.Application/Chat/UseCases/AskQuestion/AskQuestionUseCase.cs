@@ -28,6 +28,9 @@ public sealed class AskQuestionUseCase(
 {
     private const int MaxTitleLength = 200;
 
+    /// <summary>The answer is stored right after its question; one microsecond is the smallest step PostgreSQL keeps.</summary>
+    private const long OneMicrosecondInTicks = 10;
+
     /// <summary>Checks done before streaming starts, so they can still be answered with a normal HTTP status.</summary>
     public async Task<Error?> ValidateRequestAsync(Guid actorId, AskQuestionInput input, CancellationToken cancellationToken)
     {
@@ -228,7 +231,7 @@ public sealed class AskQuestionUseCase(
             SourcesJson = matches.Count > 0
                 ? JsonSerializer.Serialize(matches.Select(match => new { match.DocumentId, match.FileName, match.PageNumber, match.Score }))
                 : null,
-            CreatedAt = now
+            CreatedAt = now.AddTicks(OneMicrosecondInTicks)
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);

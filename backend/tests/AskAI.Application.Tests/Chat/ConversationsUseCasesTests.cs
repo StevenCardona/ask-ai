@@ -134,9 +134,10 @@ public sealed class ConversationsUseCasesTests : IDisposable
 
         if (withMessages)
         {
-            var createdAt = DateTime.UtcNow;
-            _dbContext.Messages.Add(new Message { Id = Guid.NewGuid(), ConversationId = conversation.Id, Role = MessageRole.Assistant, Content = "Respuesta", CreatedAt = createdAt });
-            _dbContext.Messages.Add(new Message { Id = Guid.NewGuid(), ConversationId = conversation.Id, Role = MessageRole.User, Content = "Pregunta", CreatedAt = createdAt });
+            // Inserted answer first on purpose: reading order must come from the timestamps, not from insertion or role names.
+            var questionTime = DateTime.UtcNow;
+            _dbContext.Messages.Add(new Message { Id = Guid.NewGuid(), ConversationId = conversation.Id, Role = MessageRole.Assistant, Content = "Respuesta", CreatedAt = questionTime.AddTicks(10) });
+            _dbContext.Messages.Add(new Message { Id = Guid.NewGuid(), ConversationId = conversation.Id, Role = MessageRole.User, Content = "Pregunta", CreatedAt = questionTime });
         }
 
         _dbContext.SaveChanges();

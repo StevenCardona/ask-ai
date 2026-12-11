@@ -29,13 +29,15 @@ public static class OwnedConversations
         return conversation;
     }
 
-    /// <summary>Messages of the conversation in reading order (each question before its answer).</summary>
+    /// <summary>
+    /// Messages of the conversation in reading order. Each answer is saved one microsecond after its question
+    /// (the timestamp precision of PostgreSQL), so ordering by time alone keeps every question before its answer.
+    /// </summary>
     public static async Task<List<Message>> GetOrderedMessagesAsync(this AppDbContext dbContext, Guid conversationId, CancellationToken cancellationToken)
     {
         return await dbContext.Messages
             .Where(message => message.ConversationId == conversationId)
             .OrderBy(message => message.CreatedAt)
-            .ThenBy(message => message.Role)
             .ToListAsync(cancellationToken);
     }
 }
