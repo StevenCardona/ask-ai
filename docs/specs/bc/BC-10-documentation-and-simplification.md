@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | In progress |
 | Branch | `spec/bc-10-documentation-and-simplification` |
 | Depends on | BC-09 |
 
@@ -21,11 +21,11 @@ Backend: ~3,600 lines in 70 files. No dead code (every method and error factory 
 | # | Finding | Proposal | Value |
 | --- | --- | --- | --- |
 | F1 | `Program.cs` is 148 lines; the security wiring (headers, body limits, HTTPS/HSTS, CORS, rate limiter, 413 mapping) is spread through it | Two extensions in `WebApi/Shared/Security`: `AddApiSecurity(...)` and `UseApiSecurity(...)`; `Program.cs` reads top-down in ~80 lines | Readability |
-| F2 | Status is tracked in three places: `specs/bc/README.md`, `context/bc/progress.md`, `context/bc/build-plan.md` | Keep **one** place, `specs/bc/README.md` (status + outcome per spec); delete `progress.md` and `build-plan.md`; update `AGENTS.md` §5 | Less to maintain |
+| F2 | Status is tracked in three places: `specs/bc/README.md`, `context/bc/progress.md`, `context/bc/build-plan.md` | (decided: yes) Keep **one** place, `specs/bc/README.md` (status + outcome per spec); delete `progress.md` and `build-plan.md`; update `AGENTS.md` §5 | Less to maintain |
 | F3 | `context/bc/overview.md` still describes the plan ("Not started", "spikes", ffmpeg) | Rewrite as "what the backend does today" in one page | Accuracy |
 | F4 | Scalar shows endpoints without descriptions; the C# XML comments already describe them | Turn on XML documentation for the WebApi project so Scalar/OpenAPI show the summaries (`GenerateDocumentationFile`, CS1591 silenced for undocumented members) | Helps the frontend |
 | F5 | Settings classes live in different projects (`AiSettings`, `AssistantSettings`, `SecuritySettings`, `UploadSettings`, `AudioSettings`, `RateLimitSettings`) | Keep them where their main user is, but write the rule and a table "config section → class → file" in `architecture.md` | Findability |
-| F6 | The test project is named `AskAI.Application.Tests` but also tests WebApi security | Rename to `AskAI.Tests` *(optional)* | Naming accuracy |
+| F6 | The test project is named `AskAI.Application.Tests` but also tests WebApi security | Rename to `AskAI.Tests` (decided: yes) | Naming accuracy |
 | F7 | Small leftovers: `DocumentIndex.DataSourceId` is public but only used inside; a few comments still mention "BC-0x" plans instead of behaviour | Tighten visibility; make comments describe behaviour | Clean code |
 
 Nothing above changes behaviour; every step is checked with the full test suite and a smoke run of the API.

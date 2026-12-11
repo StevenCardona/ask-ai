@@ -13,7 +13,7 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | 07 | [Chat RAG & SSE](./BC-07-chat-rag-and-sse.md) | Done | ChatGPT-like chat, streamed grounded answers, history with tags, LLM protections |
 | 08 | [Security baseline (OWASP)](./BC-08-security-baseline.md) | Done | Rate limits, lockout, headers, upload hardening, access-control tests |
 | 09 | [Voice dictation](./BC-09-audio-transcription.md) | Done | Whisper phrase by phrase → text box |
-| 10 | [Documentation & simplification](./BC-10-documentation-and-simplification.md) | Draft | API reference for the frontend, docs and agent instructions match the code, small simplifications |
+| 10 | [Documentation & simplification](./BC-10-documentation-and-simplification.md) | In progress | API reference for the frontend, docs and agent instructions match the code, small simplifications |
 | 11 | [Calibration with real documents](./BC-11-calibration.md) | Draft | MinScore / gap, chat and Whisper model choice, OCR on noisy scans |
 
 Track:
