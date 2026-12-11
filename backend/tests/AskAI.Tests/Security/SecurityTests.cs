@@ -4,7 +4,7 @@ using AskAI.Application.Auth.UseCases.Login;
 using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.Application.Shared.Helpers;
 using AskAI.Application.Shared.Models;
-using AskAI.Application.Tests.Shared;
+using AskAI.Tests.Shared;
 using AskAI.Application.Users.UseCases.CreateUser;
 using AskAI.Database;
 using AskAI.Infrastructure.Documents;
@@ -25,7 +25,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace AskAI.Application.Tests.Security;
+namespace AskAI.Tests.Security;
 
 /// <summary>The security baseline (docs/context/bc/security.md), one test per protection that can be unit-tested.</summary>
 public sealed class SecurityTests : IDisposable

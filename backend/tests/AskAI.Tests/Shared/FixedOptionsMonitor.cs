@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace AskAI.Application.Tests.Shared;
+namespace AskAI.Tests.Shared;
 
 /// <summary>An <see cref="IOptionsMonitor{TOptions}"/> that always returns the same settings object (tests can change it).</summary>
 internal sealed class FixedOptionsMonitor<TOptions>(TOptions currentValue) : IOptionsMonitor<TOptions>

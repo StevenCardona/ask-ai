@@ -48,7 +48,7 @@ backend/                  .NET solution (created in BC-01)
   src/AskAI.Infrastructure  External things: file storage, LM-Kit (documents, chat, speech)
   src/AskAI.Application     Use cases
   src/AskAI.WebApi          Endpoints + Program.cs
-  tests/AskAI.Application.Tests
+  tests/AskAI.Tests
 web/                      React app (frontend phase)
 docs/context/             Why & how (knowledge base, architecture, workflow)
 docs/specs/               What to build — one spec = one branch

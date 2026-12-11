@@ -1,11 +1,11 @@
 using AskAI.Application.Auth.UseCases.GetCurrentUser;
 using AskAI.Application.Auth.UseCases.Login;
 using AskAI.Application.Shared.Models;
-using AskAI.Application.Tests.Shared;
+using AskAI.Tests.Shared;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace AskAI.Application.Tests.Auth;
+namespace AskAI.Tests.Auth;
 
 public class AuthUseCasesTests
 {

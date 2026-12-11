@@ -4,14 +4,14 @@ using AskAI.Application.Documents.UseCases.DeleteDocument;
 using AskAI.Application.Documents.UseCases.GetDocuments;
 using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.Application.Shared.Models;
-using AskAI.Application.Tests.Shared;
+using AskAI.Tests.Shared;
 using AskAI.Database;
 using AskAI.Infrastructure.Documents;
 using AskAI.Models.Users;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace AskAI.Application.Tests.Documents;
+namespace AskAI.Tests.Documents;
 
 public sealed class DocumentsUseCasesTests : IDisposable
 {

@@ -38,7 +38,7 @@ backend/
     AskAI.Application/         Use cases
     AskAI.WebApi/              Endpoints, Program.cs
   tests/
-    AskAI.Application.Tests/
+    AskAI.Tests/
 ```
 
 ### References

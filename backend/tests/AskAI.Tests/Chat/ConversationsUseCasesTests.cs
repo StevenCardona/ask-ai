@@ -4,12 +4,12 @@ using AskAI.Application.Chat.UseCases.GetConversationMessages;
 using AskAI.Application.Chat.UseCases.GetConversations;
 using AskAI.Application.Chat.UseCases.UpdateConversation;
 using AskAI.Application.Shared.Models;
-using AskAI.Application.Tests.Shared;
+using AskAI.Tests.Shared;
 using AskAI.Database;
 using AskAI.Models.Chat;
 using AskAI.Models.Users;
 
-namespace AskAI.Application.Tests.Chat;
+namespace AskAI.Tests.Chat;
 
 /// <summary>History rules, above all: a user can never see or change another user's chats.</summary>
 public sealed class ConversationsUseCasesTests : IDisposable

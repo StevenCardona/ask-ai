@@ -1,6 +1,6 @@
 using AskAI.Application.Shared.Models;
 
-namespace AskAI.Application.Tests.Shared;
+namespace AskAI.Tests.Shared;
 
 public class ResultTests
 {

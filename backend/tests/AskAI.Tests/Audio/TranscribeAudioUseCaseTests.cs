@@ -5,7 +5,7 @@ using AskAI.Infrastructure.Shared.Ai;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace AskAI.Application.Tests.Audio;
+namespace AskAI.Tests.Audio;
 
 public sealed class TranscribeAudioUseCaseTests : IDisposable
 {
