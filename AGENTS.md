@@ -22,7 +22,7 @@ Before opening a spec and before merging it, ask: *"Is there anything here nobod
 
 **AskAI**: a web app where an admin uploads PDFs and users ask questions that an AI answers **only** from those PDFs. AI runs locally with LM-Kit.NET. Backend: ASP.NET Core (.NET 10) + PostgreSQL on Neon. Frontend (later): React + Vite.
 
-Phases: **BC** (backend core) first, then **frontend**.
+Phases: **BC** (backend core) first, then **frontend**. The backend API is complete (auth, users, documents, chat over SSE, voice dictation, OWASP baseline); what it does today: [`docs/context/bc/overview.md`](docs/context/bc/overview.md). Status of every spec: [`docs/specs/bc/README.md`](docs/specs/bc/README.md) — the only place status is tracked.
 
 ---
 
@@ -31,9 +31,9 @@ Phases: **BC** (backend core) first, then **frontend**.
 1. This file.
 2. [`docs/context/knowledge-base/askai.md`](docs/context/knowledge-base/askai.md) — domain truth. Unknown fact → `[por confirmar]` and ask.
 3. [`docs/context/bc/architecture.md`](docs/context/bc/architecture.md), [`workflow.md`](docs/context/bc/workflow.md) and [`security.md`](docs/context/bc/security.md) (OWASP: never weaken a protection listed there without the user's OK).
-4. The active spec in [`docs/specs/bc/`](docs/specs/bc/README.md) and [`progress.md`](docs/context/bc/progress.md).
+4. The active spec and the status table in [`docs/specs/bc/README.md`](docs/specs/bc/README.md).
 
-Frontend work: same order with `docs/context/frontend/` + [`docs/design/DESIGN.md`](docs/design/DESIGN.md).
+Frontend work: same order with `docs/context/frontend/` + [`docs/design/DESIGN.md`](docs/design/DESIGN.md). The API contract (endpoints, errors, SSE events, limits, UI rules) is [`docs/context/bc/api-reference.md`](docs/context/bc/api-reference.md): never call an endpoint or read a field that is not there.
 
 ---
 
@@ -42,18 +42,20 @@ Frontend work: same order with `docs/context/frontend/` + [`docs/design/DESIGN.m
 ```text
 AGENTS.md  CLAUDE.md      Agent instructions (CLAUDE.md imports this file)
 .env.example              Config template (real .env is gitignored)
-backend/                  .NET solution (created in BC-01)
+backend/                  .NET solution (AskAI.slnx, Directory.Build.props, .editorconfig)
   src/AskAI.Models          Entities + enums
-  src/AskAI.Database        DbContext, EF configurations, migrations
-  src/AskAI.Infrastructure  External things: file storage, LM-Kit (documents, chat, speech)
+  src/AskAI.Database        DbContext, EF configurations, migrations, password hasher, user seeder
+  src/AskAI.Infrastructure  External things: PDF storage, LM-Kit (document index, chat, speech), GpuLock
   src/AskAI.Application     Use cases
-  src/AskAI.WebApi          Endpoints + Program.cs
-  tests/AskAI.Tests
+  src/AskAI.WebApi          Controllers, Shared/Security (all security wiring), Program.cs,
+                            appsettings.json, assistant.json (prompts, tone, assistant limits)
+  tests/AskAI.Tests         Use cases + security rules (InMemory EF, fakes for the GPU services)
 web/                      React app (frontend phase)
-docs/context/             Why & how (knowledge base, architecture, workflow)
-docs/specs/               What to build — one spec = one branch
+docs/context/             Why & how: knowledge base, bc/ (overview, architecture, api-reference,
+                          security, workflow), frontend/
+docs/specs/               What to build — one spec = one branch; README = status
 docs/design/              Visual system
-data/  models/            Runtime only — never committed
+data/  logs/  /models/    Runtime only — never committed
 ```
 
 ---
@@ -66,7 +68,7 @@ Branches: `main` (stable) ← `dev` (integration) ← `spec/bc-NN-<slug>` (one p
 2. Spec status → `In progress`; present a short plan to the user.
 3. Implement the tasks in order; small commits (Conventional Commits, English).
 4. Verify the acceptance criteria; write a short *Close-out* in the spec.
-5. Spec → `Done`; update `progress.md` (as done/merged); commit — all on the spec branch, so nothing is committed on `dev` after the merge.
+5. Spec → `Done` in the spec file and in `docs/specs/bc/README.md`; commit — all on the spec branch, so nothing is committed on `dev` after the merge.
 6. **Ask the user**, then `git checkout dev` → `git merge --no-ff spec/bc-NN-<slug>`.
 7. Next spec starts again from `dev`.
 
@@ -105,11 +107,16 @@ AskAI.Application/
         (helper used only here)
   Shared/
     Helpers/                  # helpers used by 2+ use cases
-    Models/                   # Result, Error
+    Models/                   # Result, Error, SecuritySettings
 ```
 
 - Controllers only: bind request → call use case → return result. No business rules.
-- One controller per context: `AskAI.WebApi/<Context>/<Context>Controller.cs` (route on the class, one method per use case with its verb, route and authorization). Controllers inherit `Shared/ApiController` (current user id + `Result` → HTTP).
+- One controller per context: `AskAI.WebApi/<Context>/<Context>Controller.cs` (route on the class, one method per use case with its verb, route, authorization and a one-line `/// <summary>` that Scalar shows). Controllers inherit `Shared/ApiController` (current user id + `Result` → ProblemDetails with an error `code`).
+- Every route needs a session unless marked `[AllowAnonymous]`; admin routes use the `Admin` policy. Use cases receive the acting user's id and filter other users' data by it.
+- Interfaces exist only for the GPU-backed services (`IDocumentIndex`, `IChatEngine`, `ISpeechTranscriber`) so use cases are testable without a GPU. Do not add others.
+- The 4 GB GPU runs one AI task at a time: every LM-Kit call goes through `GpuLock`.
+- Prompts, tone, style, assistant messages and retrieval/generation limits live in `assistant.json` (hot reload). Never hard-code them.
+- Adding an endpoint, step by step: [`docs/context/bc/workflow.md`](docs/context/bc/workflow.md). Every API change also updates [`api-reference.md`](docs/context/bc/api-reference.md).
 
 ---
 
@@ -124,7 +131,8 @@ AskAI.Application/
 - Namespaces follow folders. Tables/columns snake_case.
 - No external AI APIs — LM-Kit only.
 - Secrets only in `.env` (gitignored) or environment variables. Never in code, docs, logs or commits.
-- Never commit `.env`, `data/`, `models/`, `logs/`.
+- No paid or cloud services for AI or speech (no Web Speech API in the browser either).
+- Never commit `.env`, `data/`, `logs/`, `/models/`. Before committing, `git status` must show every new source file (a too-broad `.gitignore` rule once hid one).
 
 ---
 
@@ -135,7 +143,7 @@ AskAI.Application/
 - [ ] `dotnet build` with 0 warnings; `dotnet test` green; app runs
 - [ ] `dotnet list backend/AskAI.slnx package --vulnerable --include-transitive` reports no vulnerable packages
 - [ ] New endpoints follow [`security.md`](docs/context/bc/security.md) (authorization, rate limit if it uses the GPU, no user text unsanitized in logs)
-- [ ] Docs updated only where behavior changed; `progress.md` updated
+- [ ] Docs updated only where behavior changed (`api-reference.md` for any API change); spec status in `docs/specs/bc/README.md`
 - [ ] User approved the merge to `dev`
 
 ---
@@ -148,4 +156,7 @@ dotnet test  backend/AskAI.slnx
 dotnet run --project backend/src/AskAI.WebApi        # opens Scalar (API docs) at /scalar/v1 · health: /health
 dotnet ef migrations add <Name> -p backend/src/AskAI.Database -s backend/src/AskAI.WebApi
 dotnet ef database update      -p backend/src/AskAI.Database -s backend/src/AskAI.WebApi
+dotnet list backend/AskAI.slnx package --vulnerable --include-transitive
 ```
+
+Practical tips (Neon cold start, curl on Windows, running the API from scripts): [`docs/context/bc/workflow.md`](docs/context/bc/workflow.md#practical-tips).
