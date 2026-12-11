@@ -6,8 +6,10 @@ using AskAI.Application.Chat.UseCases.GetConversations;
 using AskAI.Application.Chat.UseCases.UpdateConversation;
 using AskAI.Infrastructure.Chat;
 using AskAI.WebApi.Shared;
+using AskAI.WebApi.Shared.Security;
 using AskAI.WebApi.Shared.Sse;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace AskAI.WebApi.Chat;
@@ -29,6 +31,7 @@ public sealed class ChatController(
     /// Closing the request cancels the answer and nothing is saved.
     /// </summary>
     [HttpPost("chat")]
+    [EnableRateLimiting(RateLimiting.ChatPolicy)]
     [Produces("text/event-stream")]
     public async Task<IActionResult> AskQuestion(AskQuestionInput input, CancellationToken cancellationToken)
     {

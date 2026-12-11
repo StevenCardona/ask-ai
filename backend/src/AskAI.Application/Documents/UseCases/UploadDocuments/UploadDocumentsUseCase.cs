@@ -1,3 +1,4 @@
+using AskAI.Application.Shared.Helpers;
 using AskAI.Application.Shared.Models;
 using AskAI.Database;
 using AskAI.Infrastructure.Documents;
@@ -141,6 +142,11 @@ public sealed class UploadDocumentsUseCase(
                 validationError = Error.Validation("document.invalid_pdf", "El archivo no es un PDF válido.");
             }
 
+            if (validationError is null && await PdfUploadHelper.IsPasswordProtectedAsync(uploadedFile.Content, cancellationToken))
+            {
+                validationError = Error.Validation("document.password_protected", "El PDF está protegido con contraseña. Sube una versión sin contraseña.");
+            }
+
             string? sha256 = null;
             if (validationError is null)
             {
@@ -154,6 +160,7 @@ public sealed class UploadDocumentsUseCase(
 
             if (validationError is not null)
             {
+                logger.LogWarning("Upload of {FileName} rejected: {Code}.", SensitiveData.ForLog(fileName), validationError.Code);
                 var message = $"{fileName}: {validationError.Message}";
                 failedUploads.Add(new FailedUpload(fileName, validationError.Code, message));
                 await reportProgress(new UploadProgressEvent(UploadProgressStep.Failed, fileName, message)
@@ -186,7 +193,7 @@ public sealed class UploadDocumentsUseCase(
             await documentFileStorage.SaveAsync(documentId, validatedFile.File.Content, cancellationToken);
 
             var filePath = documentFileStorage.GetFilePath(documentId);
-            var indexResult = await documentIndex.IndexAsync(documentId, validatedFile.FileName, filePath, cancellationToken);
+            var indexResult = await documentIndex.IndexAsync(documentId, validatedFile.FileName, filePath, uploadSettings.Value.MaxPagesPerDocument, cancellationToken);
 
             var newDocument = new Document
             {
@@ -220,6 +227,15 @@ public sealed class UploadDocumentsUseCase(
                 indexResult.UsedOcr);
 
             return ProcessingResult.Succeeded(newDocument);
+        }
+        catch (PdfTooManyPagesException tooManyPages)
+        {
+            logger.LogWarning("Upload of {FileName} rejected: {PageCount} pages, limit {MaxPages}.", validatedFile.FileName, tooManyPages.PageCount, tooManyPages.MaxPages);
+            await UndoAsync(documentId);
+            return ProcessingResult.Failed(
+                "document.too_many_pages",
+                $"{validatedFile.FileName}: El PDF tiene {tooManyPages.PageCount} páginas; el máximo es {tooManyPages.MaxPages}.",
+                canRetry: false);
         }
         catch (Exception exception)
         {

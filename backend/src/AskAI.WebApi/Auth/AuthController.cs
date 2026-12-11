@@ -2,9 +2,11 @@ using AskAI.Application.Auth.UseCases.GetCurrentUser;
 using AskAI.Application.Auth.UseCases.Login;
 using AskAI.WebApi.Shared;
 using AskAI.WebApi.Shared.Auth;
+using AskAI.WebApi.Shared.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AskAI.WebApi.Auth;
 
@@ -15,6 +17,7 @@ public sealed class AuthController(
 {
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimiting.LoginPolicy)]
     public async Task<IActionResult> Login(LoginInput input, CancellationToken cancellationToken)
     {
         var loginResult = await loginUseCase.ExecuteAsync(input, cancellationToken);

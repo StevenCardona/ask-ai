@@ -30,7 +30,7 @@ Phases: **BC** (backend core) first, then **frontend**.
 
 1. This file.
 2. [`docs/context/knowledge-base/askai.md`](docs/context/knowledge-base/askai.md) — domain truth. Unknown fact → `[por confirmar]` and ask.
-3. [`docs/context/bc/architecture.md`](docs/context/bc/architecture.md) and [`workflow.md`](docs/context/bc/workflow.md).
+3. [`docs/context/bc/architecture.md`](docs/context/bc/architecture.md), [`workflow.md`](docs/context/bc/workflow.md) and [`security.md`](docs/context/bc/security.md) (OWASP: never weaken a protection listed there without the user's OK).
 4. The active spec in [`docs/specs/bc/`](docs/specs/bc/README.md) and [`progress.md`](docs/context/bc/progress.md).
 
 Frontend work: same order with `docs/context/frontend/` + [`docs/design/DESIGN.md`](docs/design/DESIGN.md).
@@ -133,6 +133,8 @@ AskAI.Application/
 - [ ] Spec tasks done; acceptance criteria verified
 - [ ] Golden rule (§1) respected — nothing unrequested, nothing over-built
 - [ ] `dotnet build` with 0 warnings; `dotnet test` green; app runs
+- [ ] `dotnet list backend/AskAI.slnx package --vulnerable --include-transitive` reports no vulnerable packages
+- [ ] New endpoints follow [`security.md`](docs/context/bc/security.md) (authorization, rate limit if it uses the GPU, no user text unsanitized in logs)
 - [ ] Docs updated only where behavior changed; `progress.md` updated
 - [ ] User approved the merge to `dev`
 

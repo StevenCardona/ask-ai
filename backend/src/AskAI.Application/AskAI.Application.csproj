@@ -5,4 +5,9 @@
     <ProjectReference Include="..\AskAI.Infrastructure\AskAI.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Unit tests can reach internal helpers (for example PdfUploadHelper) without making them public. -->
+    <InternalsVisibleTo Include="AskAI.Application.Tests" />
+  </ItemGroup>
+
 </Project>

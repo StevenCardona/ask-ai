@@ -169,7 +169,12 @@ Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo
 ## 7. Seguridad y operación (producto)
 
 - Auth por cookie (HttpOnly, SameSite=Lax), tabla propia de usuarios con rol Admin o User; sin tokens en `localStorage`.
-- Rate limit en chat y transcripción.
+- Línea base de seguridad OWASP (detalle en inglés en [`../bc/security.md`](../bc/security.md)):
+  - Límites de solicitudes: login 5/min por IP, chat 20/min por usuario, subidas 10 cada 10 min por usuario.
+  - Cuenta bloqueada 15 min tras 5 contraseñas incorrectas seguidas; el mensaje de error es siempre el mismo.
+  - Contraseñas de mínimo 10 caracteres.
+  - PDFs: máximo 300 páginas; se rechazan los protegidos con contraseña.
+  - El chat nunca revela documentos, nombres de archivo, reglas ni configuración.
 - HTTPS fuera de desarrollo.
 - Secretos por variables de entorno.
 - Auditoría: cada pregunta/respuesta/fuentes/duración queda registrada.

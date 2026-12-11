@@ -2,6 +2,8 @@ using AskAI.Application.Auth.UseCases.GetCurrentUser;
 using AskAI.Application.Auth.UseCases.Login;
 using AskAI.Application.Shared.Models;
 using AskAI.Application.Tests.Shared;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace AskAI.Application.Tests.Auth;
 
@@ -12,7 +14,7 @@ public class AuthUseCasesTests
     {
         using var dbContext = TestDb.Create();
         var existingUser = dbContext.AddUser(email: "ana@test.dev");
-        var loginUseCase = new LoginUseCase(dbContext);
+        var loginUseCase = new LoginUseCase(dbContext, Options.Create(new SecuritySettings()), NullLogger<LoginUseCase>.Instance);
 
         var loginResult = await loginUseCase.ExecuteAsync(new LoginInput(" ANA@test.dev ", TestDb.Password), CancellationToken.None);
 
@@ -28,7 +30,7 @@ public class AuthUseCasesTests
     {
         using var dbContext = TestDb.Create();
         dbContext.AddUser(email: "ana@test.dev", isActive: isActive);
-        var loginUseCase = new LoginUseCase(dbContext);
+        var loginUseCase = new LoginUseCase(dbContext, Options.Create(new SecuritySettings()), NullLogger<LoginUseCase>.Instance);
 
         var loginResult = await loginUseCase.ExecuteAsync(new LoginInput(email, password), CancellationToken.None);
 

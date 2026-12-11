@@ -4,17 +4,18 @@ using AskAI.Database;
 using AskAI.Database.Users;
 using AskAI.Models.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AskAI.Application.Users.UseCases.CreateUser;
 
 /// <summary>Creates a portal user. The role is always <see cref="UserRole.User"/>: admins are never created through the API.</summary>
-public sealed class CreateUserUseCase(AppDbContext dbContext)
+public sealed class CreateUserUseCase(AppDbContext dbContext, IOptions<SecuritySettings> securitySettings)
 {
     public async Task<Result<CreateUserOutput>> ExecuteAsync(Guid actorId, CreateUserInput input, CancellationToken cancellationToken)
     {
         var normalizedEmail = UserFields.NormalizeEmail(input.Email);
 
-        var validationError = UserFields.Validate(input.FullName, normalizedEmail, input.PhoneNumber, input.Password);
+        var validationError = UserFields.Validate(input.FullName, normalizedEmail, input.PhoneNumber, input.Password, securitySettings.Value.MinPasswordLength);
         if (validationError is not null)
         {
             return validationError;

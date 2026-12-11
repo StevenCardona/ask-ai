@@ -6,8 +6,11 @@ namespace AskAI.Infrastructure.Documents;
 /// </summary>
 public interface IDocumentIndex
 {
-    /// <summary>Indexes every page of the PDF (OCR on pages without text). Waits for the GPU if it is busy.</summary>
-    Task<DocumentIndexResult> IndexAsync(Guid documentId, string fileName, string pdfPath, CancellationToken cancellationToken);
+    /// <summary>
+    /// Indexes every page of the PDF (OCR on pages without text). Waits for the GPU if it is busy.
+    /// Throws <see cref="PdfTooManyPagesException"/> before indexing anything when the PDF has more than <paramref name="maxPages"/> pages.
+    /// </summary>
+    Task<DocumentIndexResult> IndexAsync(Guid documentId, string fileName, string pdfPath, int maxPages, CancellationToken cancellationToken);
 
     /// <summary>Removes every vector of the document. Nothing happens if it was never indexed.</summary>
     Task DeleteAsync(Guid documentId, CancellationToken cancellationToken);

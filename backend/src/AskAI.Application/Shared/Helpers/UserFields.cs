@@ -6,15 +6,13 @@ namespace AskAI.Application.Shared.Helpers;
 /// <summary>Normalization and validation of user fields, shared by login, create and update.</summary>
 public static class UserFields
 {
-    public const int MinPasswordLength = 8;
-
     public static string NormalizeEmail(string email)
     {
         return email.Trim().ToLowerInvariant();
     }
 
     /// <summary>Returns a validation error, or null when every field is valid. A null password means "not changing it".</summary>
-    public static Error? Validate(string fullName, string email, string phoneNumber, string? password)
+    public static Error? Validate(string fullName, string email, string phoneNumber, string? password, int minPasswordLength)
     {
         if (string.IsNullOrWhiteSpace(fullName) || fullName.Length > 150)
         {
@@ -31,9 +29,9 @@ public static class UserFields
             return Error.Validation("user.invalid_phone", "El teléfono es obligatorio y debe tener máximo 30 caracteres.");
         }
 
-        if (password is not null && password.Length < MinPasswordLength)
+        if (password is not null && password.Length < minPasswordLength)
         {
-            return Error.Validation("user.invalid_password", $"La contraseña debe tener al menos {MinPasswordLength} caracteres.");
+            return Error.Validation("user.invalid_password", $"La contraseña debe tener al menos {minPasswordLength} caracteres.");
         }
 
         return null;

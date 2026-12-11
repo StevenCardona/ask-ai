@@ -8,7 +8,9 @@ using AskAI.Infrastructure;
 using AskAI.Infrastructure.Chat;
 using AskAI.Infrastructure.Documents;
 using AskAI.Infrastructure.Shared.Ai;
+using AskAI.Application.Shared.Models;
 using AskAI.WebApi.Shared.Auth;
+using AskAI.WebApi.Shared.Security;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -28,12 +30,17 @@ var vectorsPath = builder.Configuration["Paths:Vectors"]
     ?? throw new InvalidOperationException("Missing configuration 'Paths:Vectors'.");
 var uploadSettings = builder.Configuration.GetSection("Upload").Get<UploadSettings>() ?? new UploadSettings();
 var aiSettings = builder.Configuration.GetSection("Ai").Get<AiSettings>() ?? new AiSettings();
+var rateLimitSettings = builder.Configuration.GetSection("RateLimits").Get<RateLimitSettings>() ?? new RateLimitSettings();
+var allowedCorsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+var isDevelopment = builder.Environment.IsDevelopment();
 
-// Kestrel's default body limit (~28 MB) is lower than the PDF limit; allow the max size plus 1 MB for the multipart envelope.
+// Security (docs/context/bc/security.md): 1 MB bodies by default (uploads get their own limit below) and no "Server" banner.
 builder.WebHost.ConfigureKestrel(kestrelOptions =>
 {
-    kestrelOptions.Limits.MaxRequestBodySize = (uploadSettings.MaxSizeMb + 1) * 1024L * 1024L;
+    kestrelOptions.Limits.MaxRequestBodySize = RequestBodyLimits.DefaultMaxBodyBytes;
+    kestrelOptions.AddServerHeader = false;
 });
+var uploadMaxBodyBytes = (uploadSettings.MaxSizeMb + 1) * 1024L * 1024L;
 
 builder.Services.AddSerilog(loggerConfiguration =>
 {
@@ -48,7 +55,21 @@ builder.Services.AddInfrastructure(uploadsPath, vectorsPath, aiSettings);
 builder.Services.AddApplication();
 builder.Services.Configure<UploadSettings>(builder.Configuration.GetSection("Upload"));
 builder.Services.Configure<AssistantSettings>(builder.Configuration.GetSection("Assistant"));
-builder.Services.AddCookieAuth();
+builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
+builder.Services.AddCookieAuth(isDevelopment);
+builder.Services.AddRequestRateLimits(rateLimitSettings);
+
+// CORS stays closed unless the frontend origin is configured (in development the Vite proxy makes it same-origin).
+if (allowedCorsOrigins.Length > 0)
+{
+    builder.Services.AddCors(corsOptions =>
+    {
+        corsOptions.AddDefaultPolicy(corsPolicy =>
+        {
+            corsPolicy.WithOrigins(allowedCorsOrigins).AllowCredentials().AllowAnyHeader().AllowAnyMethod();
+        });
+    });
+}
 builder.Services.AddControllers()
     .AddJsonOptions(jsonOptions =>
     {
@@ -77,11 +98,36 @@ await using (var startupScope = app.Services.CreateAsyncScope())
     await cleanUpIncompleteUploadsUseCase.ExecuteAsync(CancellationToken.None);
 }
 
-app.UseExceptionHandler();
+// Bad requests rejected by the server itself (for example a body over the limit → 413) keep their own status;
+// anything else is a 500 without details (OWASP A05).
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception =>
+    {
+        return exception is BadHttpRequestException badRequest ? badRequest.StatusCode : StatusCodes.Status500InternalServerError;
+    }
+});
 app.UseStatusCodePages();
+
+if (!isDevelopment)
+{
+    // OWASP A02: HTTPS only outside development (HSTS tells browsers to never try plain HTTP again).
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+app.UseSecurityHeaders();
+app.UseUploadBodyLimit(uploadMaxBodyBytes);
 app.UseSerilogRequestLogging();
+
+if (allowedCorsOrigins.Length > 0)
+{
+    app.UseCors();
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {

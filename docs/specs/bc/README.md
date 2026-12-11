@@ -11,7 +11,7 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | 05 | [LM-Kit foundation & spikes](./BC-05-lmkit-foundation-and-spikes.md) | Done | Models load at startup; DocumentRag, OCR and delete validated |
 | 06 | [Upload and index](./BC-06-ingestion-pipeline.md) | Done | Upload = index, one by one, all or nothing, SSE progress |
 | 07 | [Chat RAG & SSE](./BC-07-chat-rag-and-sse.md) | Done | ChatGPT-like chat, streamed grounded answers, history with tags, LLM protections |
-| 08 | [Security baseline (OWASP)](./BC-08-security-baseline.md) | Draft | Rate limits, lockout, headers, upload hardening, access-control tests |
+| 08 | [Security baseline (OWASP)](./BC-08-security-baseline.md) | Done | Rate limits, lockout, headers, upload hardening, access-control tests |
 | 09 | [Audio transcription](./BC-09-audio-transcription.md) | Draft | Audio → text endpoint |
 | 10 | [Hardening & calibration](./BC-10-hardening-and-calibration.md) | Draft | Calibrated MinScore, model choice, trap tests |
 

@@ -40,12 +40,17 @@ public sealed class DocumentIndex : IDocumentIndex, IDisposable
         }
     }
 
-    public async Task<DocumentIndexResult> IndexAsync(Guid documentId, string fileName, string pdfPath, CancellationToken cancellationToken)
+    public async Task<DocumentIndexResult> IndexAsync(Guid documentId, string fileName, string pdfPath, int maxPages, CancellationToken cancellationToken)
     {
         return await _gpuLock.RunAsync(
             async () =>
             {
                 using var pdf = new Attachment(pdfPath);
+                if (pdf.PageCount > maxPages)
+                {
+                    throw new PdfTooManyPagesException(pdf.PageCount, maxPages);
+                }
+
                 var usedOcr = await HasPageWithoutTextAsync(pdf, cancellationToken);
 
                 var metadata = new DocumentRag.DocumentMetadata(fileName, documentId.ToString(), null!, null!);

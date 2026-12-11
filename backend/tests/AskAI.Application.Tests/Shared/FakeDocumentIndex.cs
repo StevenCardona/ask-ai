@@ -17,8 +17,16 @@ internal sealed class FakeDocumentIndex : IDocumentIndex
 
     public List<string> SearchedQuestions { get; } = [];
 
-    public Task<DocumentIndexResult> IndexAsync(Guid documentId, string fileName, string pdfPath, CancellationToken cancellationToken)
+    /// <summary>Page count every indexed PDF reports.</summary>
+    public int PageCount { get; set; } = 3;
+
+    public Task<DocumentIndexResult> IndexAsync(Guid documentId, string fileName, string pdfPath, int maxPages, CancellationToken cancellationToken)
     {
+        if (PageCount > maxPages)
+        {
+            throw new PdfTooManyPagesException(PageCount, maxPages);
+        }
+
         // Like the real index, a failure can happen after some vectors were already written.
         IndexedDocumentIds.Add(documentId);
 
@@ -28,7 +36,7 @@ internal sealed class FakeDocumentIndex : IDocumentIndex
             throw new InvalidOperationException($"Simulated indexing failure for {fileName}.");
         }
 
-        return Task.FromResult(new DocumentIndexResult(PageCount: 3, UsedOcr));
+        return Task.FromResult(new DocumentIndexResult(PageCount, UsedOcr));
     }
 
     public Task DeleteAsync(Guid documentId, CancellationToken cancellationToken)
