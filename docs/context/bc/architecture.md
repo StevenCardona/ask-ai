@@ -186,7 +186,6 @@ Steps: `rewriting` (follow-ups only) · `searching` · `found` · `generating`, 
 
 ## Security
 
-- Auth cookie HttpOnly, SameSite=Lax. Every request is re-checked against the `users` table (exists, active, same role). Admin-only on documents and users.
-- Upload size limits; rate limit on chat and transcribe.
-- HTTPS outside development. Secrets only in env vars / `.env`.
-- Every question and answer is stored (audit).
+OWASP Top 10 and OWASP Top 10 for LLM, explained protection by protection (risk, code, config, verification): **[`security.md`](./security.md)**.
+
+In short: authenticated by default + admin policy + per-request session check + owner filter on chats; PBKDF2 passwords, lockout, 10-char minimum; rate limits on login, chat and upload; 1 MB body limit (uploads apart); security headers; HTTPS/HSTS/`Secure` cookie outside development; CORS from config; hardened uploads; security events logged with masked emails; LLM prompt-injection and leak protections. Every question and answer is stored (audit).
