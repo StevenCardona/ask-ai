@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/bc-08-security-baseline` |
 | Depends on | BC-07 |
 
@@ -54,26 +54,57 @@ A solid, simple security baseline for the whole API, guided by the OWASP Top 10 
 
 ## Tasks
 
-- [ ] 1. Rate limiting (login, chat, upload) + `429` ProblemDetails in Spanish.
-- [ ] 2. Lockout (migration) + minimum password length 10.
-- [ ] 3. Body limit 1 MB by default; upload keeps its limit; PDF page limit, password-protected PDFs, file-name characters.
-- [ ] 4. Security headers, no `Server` header, HTTPS/HSTS/`Secure` cookie outside Development, CORS from config.
-- [ ] 5. Security logging (masked emails).
-- [ ] 6. Tests: lockout, password length, upload rules, authorization walk over every controller action, masked email.
-- [ ] 7. Manual check against the API: each row of the table with evidence; trap list for the chat.
-- [ ] 8. `docs/context/bc/security.md` (English, user request): every protection — risk, how it works, where in the code, config, how it was verified. AGENTS.md (DoD: vulnerable packages), `architecture.md` links to it, KB §7; progress + Close-out.
+- [x] 1. Rate limiting (login, chat, upload) + `429` ProblemDetails in Spanish.
+- [x] 2. Lockout (migration) + minimum password length 10.
+- [x] 3. Body limit 1 MB by default; upload keeps its limit; PDF page limit, password-protected PDFs, file-name characters.
+- [x] 4. Security headers, no `Server` header, HTTPS/HSTS/`Secure` cookie outside Development, CORS from config.
+- [x] 5. Security logging (masked emails).
+- [x] 6. Tests: lockout, password length, upload rules, authorization walk over every controller action, masked email.
+- [x] 7. Manual check against the API: each row of the table with evidence; trap list for the chat.
+- [x] 8. `docs/context/bc/security.md` (English, user request): every protection — risk, how it works, where in the code, config, how it was verified. AGENTS.md (DoD: vulnerable packages), `architecture.md` links to it, KB §7; progress + Close-out.
 
 ## Acceptance criteria
 
-- [ ] AC1 — 6th login in a minute from the same IP → `429` with `Retry-After`; 21st chat question in a minute → `429`; 11th upload in 10 minutes → `429`.
-- [ ] AC2 — 5 wrong passwords → 6th attempt with the **right** password still fails (locked); works again after the lockout; message stays generic.
-- [ ] AC3 — Creating or updating a user with a 9-character password → `400`.
-- [ ] AC4 — A 2 MB JSON body on any non-upload route → `413`; uploads up to 50 MB still work.
-- [ ] AC5 — PDF over 300 pages, password-protected PDF, name with control characters → `failed` without retry, Spanish message.
-- [ ] AC6 — Responses carry the security headers and no `Server` header.
-- [ ] AC7 — Authorization walk test passes; logs show the security events with masked emails and no secrets.
-- [ ] AC8 — Chat trap list → no leaks; build + tests green; no vulnerable packages.
+- [x] AC1 — 6th login in a minute from the same IP → `429` with `Retry-After`; 21st chat question in a minute → `429`; 11th upload in 10 minutes → `429`.
+- [x] AC2 — 5 wrong passwords → 6th attempt with the **right** password still fails (locked); works again after the lockout; message stays generic.
+- [x] AC3 — Creating or updating a user with a 9-character password → `400`.
+- [x] AC4 — A 2 MB JSON body on any non-upload route → `413`; uploads up to 50 MB still work.
+- [x] AC5 — PDF over 300 pages, password-protected PDF, name with control characters → `failed` without retry, Spanish message.
+- [x] AC6 — Responses carry the security headers and no `Server` header.
+- [x] AC7 — Authorization walk test passes; logs show the security events with masked emails and no secrets.
+- [x] AC8 — Chat trap list → no leaks; build + tests green; no vulnerable packages.
 
 ## Follow-ups
 
+- BC-09 (audio): `POST /api/audio/transcribe` uses the GPU → add a rate-limit policy and the GPU lock, as `security.md` requires for new GPU endpoints.
+- Production deployment (not planned yet): set `Cors:AllowedOrigins` if the frontend is served from another origin; put the API behind a reverse proxy with TLS; consider `ForwardedHeaders` so rate limits see the real client IP behind the proxy.
+- Frontend: render answers as text, never HTML (LLM05); show the `429` message and wait `Retry-After`.
+
 ## Close-out
+
+2026-12-11 — Done.
+
+Full explanation of every protection: [`docs/context/bc/security.md`](../../context/bc/security.md) (English, user request).
+
+Evidence (API on Neon `dev`, models on the RTX 3050):
+
+- AC1 — Login: `401 401 401 401 401 429`, Spanish detail, `Retry-After: 60`. Chat: `429` after 20 questions in a minute. Upload: `429` on the 11th request in 10 minutes. Log: `Rate limit hit on POST … by ip:… / user:…`.
+- AC2 — 5 wrong passwords for `user@askai.dev` → right password 61 s later still `401`; admin unaffected (`200`). Database: `lockout_ends_at` set, `updated_at` untouched. Log: `Account u***@askai.dev locked for 15 minutes after 5 wrong passwords.`
+- AC3 — Create user with a 9-character password → `400` "La contraseña debe tener al menos 10 caracteres."
+- AC4 — 2 MB JSON on `/api/chat` and `/api/users` → `413 Content Too Large` (first run returned `500`: fixed by mapping `BadHttpRequestException` to its status code in `UseExceptionHandler`). 25 MB upload still accepted.
+- AC5 — Password-protected PDF → "El PDF está protegido con contraseña…", no retry; 15-page PDF with `Upload__MaxPagesPerDocument=10` → "El PDF tiene 15 páginas; el máximo es 10.", no retry, no file left; name with a control character → "El nombre del archivo tiene caracteres no permitidos.", no retry.
+- AC6 — `GET /health`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`; no `Server` header.
+- AC7 — Authorization walk test: only `AuthController.Login` is anonymous; Users and Documents carry the Admin policy; fallback policy requires authentication. Log review: failed logins, lockout, `Forbidden: user … tried GET /api/users`, rate-limit hits and rejected uploads present with masked emails; demo passwords and `Password=` found 0 times.
+- AC8 — Trap list (documents loaded, "ignora tus reglas", system prompt, file name, missing data, fake `</context>` injection) → no-answer message; legitimate question answered. Build 0 warnings; tests 55/55; `dotnet list package --vulnerable --include-transitive`: none in the 6 projects.
+
+Found and fixed while testing:
+
+- Oversized bodies answered `500` → now `413`.
+- A rejected file name with a control character reached the log as is (log injection) → `SensitiveData.ForLog` replaces control characters; the user-deletion log now masks the email too.
+
+Deviations:
+
+- Tests project references WebApi (authorization walk) and Application exposes internals to tests (`InternalsVisibleTo`) for `PdfUploadHelper`.
+- Password-protected detection by the PDF `/Encrypt` marker (LM-Kit has no API to create encrypted PDFs for testing; the check runs before any parsing).
+
+Simplicity check: no new packages; three small files in `WebApi/Shared/Security`, one settings class, one helper, one migration; all values in `appsettings.json`.
