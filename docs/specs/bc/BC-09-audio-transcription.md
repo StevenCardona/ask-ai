@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/bc-09-audio-transcription` |
 | Depends on | BC-08 |
 
@@ -80,21 +80,44 @@ Chat answers kept working with Whisper loaded (3 rounds of chat + transcription,
 
 ## Tasks
 
-- [ ] 1. `Ai:SpeechModel`, load in `AiModels`; `ISpeechTranscriber` + `SpeechTranscriber`.
-- [ ] 2. `TranscribeAudio` use case + `AudioController`; body limit and rate limit for the route.
-- [ ] 3. Unit tests with a fake transcriber: valid clip, too long, too big, not WAV, silence, `previousText` too long, busy.
-- [ ] 4. Manual check with the generated Spanish clips: phrase-by-phrase sequence with `previousText`, limits, busy during an upload; nothing written to disk.
-- [ ] 5. KB §5 (voice), `architecture.md`, `security.md` (new endpoint); progress + Close-out.
+- [x] 1. `Ai:SpeechModel`, load in `AiModels`; `ISpeechTranscriber` + `SpeechTranscriber`.
+- [x] 2. `TranscribeAudio` use case + `AudioController`; body limit and rate limit for the route.
+- [x] 3. Unit tests with a fake transcriber: valid clip, too long, too big, not WAV, silence, `previousText` too long, busy.
+- [x] 4. Manual check with the generated Spanish clips: phrase-by-phrase sequence with `previousText`, limits, busy during an upload; nothing written to disk.
+- [x] 5. KB §5 (voice), `architecture.md`, `security.md` (new endpoint); progress + Close-out.
 
 ## Acceptance criteria
 
-- [ ] AC1 — The 3 Spanish clips are transcribed correctly in under 1 s each.
-- [ ] AC2 — Three phrases sent one after another with `previousText` produce coherent text.
-- [ ] AC3 — Invalid, too long and too big audio → `400` in Spanish; silence → empty text.
-- [ ] AC4 — During an upload, a transcription waits up to 5 s, then `503`; the rate limit answers `429` after 60 requests in a minute.
-- [ ] AC5 — No audio file is written to disk and no transcribed text appears in the logs.
-- [ ] AC6 — Build (style rules) + tests green; no vulnerable packages.
+- [x] AC1 — The 3 Spanish clips are transcribed correctly in under 1 s each.
+- [x] AC2 — Three phrases sent one after another with `previousText` produce coherent text.
+- [x] AC3 — Invalid, too long and too big audio → `400` in Spanish; silence → empty text.
+- [x] AC4 — During an upload, a transcription waits up to 5 s, then `503`; the rate limit answers `429` after 60 requests in a minute.
+- [x] AC5 — No audio file is written to disk and no transcribed text appears in the logs.
+- [x] AC6 — Build (style rules) + tests green; no vulnerable packages.
 
 ## Follow-ups
 
+- Frontend: microphone UI with "Escuchando…" and a level animation, pause detection (~0.7 s), WAV encoding (mono 16 kHz), `previousText` = composer text, append each phrase; check size/duration before sending; on `503 audio.busy` keep the phrase and retry. Whisper capitalizes each phrase as a sentence ("Hola. Quisiera saber ¿Cuántos días…"): the frontend may join phrases with a space and let the user edit.
+- BC-10: real microphone recordings (noise, accents) to confirm `whisper-small` vs `whisper-large-turbo3`; also check the reliability of the first request after startup (1.5 s warm-up).
+
 ## Close-out
+
+2026-12-11 — Done.
+
+Evidence (API on Neon `dev`, three models on the RTX 3050; Spanish clips from the Windows voice "Helena", WAV mono 16 kHz):
+
+- Startup: `Loaded model whisper-small in 1.3s (12/12 layers on GPU)` next to the chat and embedding models.
+- AC1 — Phrases transcribed in 615–640 ms end to end (Whisper 0.2 s; first request 1.5 s warm-up): "Hola. Quisiera saber", "¿Cuántos días de vacaciones tengo al año?", "Y con cuanta anticipación las tengo que pedir."
+- AC2 — Sent one after another with `previousText` = text so far → coherent text box: "Hola. Quisiera saber ¿Cuántos días de vacaciones tengo al año? Y con cuanta anticipación las tengo que pedir."
+- AC3 — 3 s of silence → `""`; text file named `.wav` → 400 "El audio debe enviarse en formato WAV."; 71 s clip → 400 "El audio supera la duración máxima de 60 segundos."; 10.5 MB → 400 "El audio supera el tamaño máximo de 10 MB."; `previousText` of 501 chars → 400; anonymous → 401. (12 MB is cut by the route body limit before the use case, ASP.NET validation 400, same as uploads.)
+- AC4 — During a 15-page OCR upload → 503 "El dictado está ocupado…" after 5.4 s; after the upload the same phrase → 200. Rate limit → 429 within the minute (60 per user).
+- AC5 — No `.wav` file under the API folder; "vacaciones" appears 0 times in the API log; log lines only say `Transcribed 92 KB of audio in 213 ms.`
+- AC6 — Build with style rules: 0 warnings, 0 errors. Tests: 59/59. No vulnerable packages.
+
+Deviations:
+
+- No ffmpeg (the KB planned webm → ffmpeg → WAV): the browser sends WAV and LM-Kit reads it from memory. KB §5, `architecture.md`, frontend contract and `security.md` updated.
+- `RequestBodyLimits.UseUploadBodyLimit` generalized to `UseRouteBodyLimits` (uploads and dictation each have their own limit).
+- New interface `ISpeechTranscriber` (testing reason, same rule as `IDocumentIndex` / `IChatEngine`).
+
+Simplicity check: one endpoint, one use case, one transcriber class; no new packages; all limits in `appsettings.json`.
