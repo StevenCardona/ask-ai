@@ -9,6 +9,7 @@ using AskAI.Application.Users.UseCases.CreateUser;
 using AskAI.Database;
 using AskAI.Infrastructure.Documents;
 using AskAI.Models.Users;
+using AskAI.WebApi.Audio;
 using AskAI.WebApi.Auth;
 using AskAI.WebApi.Chat;
 using AskAI.WebApi.Documents;
@@ -194,11 +195,12 @@ public sealed class SecurityTests : IDisposable
     }
 
     [Fact]
-    public void Login_chat_and_upload_are_rate_limited()
+    public void Every_gpu_endpoint_and_login_are_rate_limited()
     {
         Assert.Equal(RateLimiting.LoginPolicy, RateLimitPolicyOf(typeof(AuthController), nameof(AuthController.Login)));
         Assert.Equal(RateLimiting.ChatPolicy, RateLimitPolicyOf(typeof(ChatController), nameof(ChatController.AskQuestion)));
         Assert.Equal(RateLimiting.UploadPolicy, RateLimitPolicyOf(typeof(DocumentsController), nameof(DocumentsController.UploadDocuments)));
+        Assert.Equal(RateLimiting.TranscribePolicy, RateLimitPolicyOf(typeof(AudioController), nameof(AudioController.Transcribe)));
     }
 
     private LoginUseCase CreateLoginUseCase()
