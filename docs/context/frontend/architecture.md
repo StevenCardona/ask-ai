@@ -43,7 +43,7 @@ Same idea as the backend: one folder per context + `shared/`. A context folder a
 
 ```text
 web/
-  index.html  package.json  vite.config.ts  tsconfig*.json  eslint.config.js  .prettierrc
+  index.html  package.json  vite.config.ts  tsconfig*.json  .oxlintrc.json  .prettierrc
   public/favicon.ico
   src/
     main.tsx            Providers (React Query, Router, Toasts)
@@ -56,6 +56,7 @@ web/
       api/              apiClient, readServerSentEvents (+ tests)
       ui/               Button, TextField, Badge, Spinner, ProgressBar, LoadingDots, Logo, Toast, ConfirmDialog
       layout/           AppLayout, Header
+      dev/              UiPreviewPage (`/dev/ui`, development only)
     auth/               LoginPage, authApi (me, login, logout), guards
     documents/          DocumentsPage, UploadZone, UploadProgress, DocumentsTable, documentsApi
     chat/               ChatPage, ChatSidebar, Thread, Composer, chatApi
