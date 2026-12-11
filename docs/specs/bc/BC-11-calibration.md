@@ -1,14 +1,14 @@
-# BC-10 — Hardening & calibration
+# BC-11 — Calibration with real documents
 
 | Field | Value |
 | --- | --- |
 | Status | Draft |
-| Branch | `spec/bc-10-hardening` |
-| Depends on | BC-09 |
+| Branch | `spec/bc-11-calibration` |
+| Depends on | BC-10 |
 
 ## Goal
 
-The backend is ready for the frontend: rate limits on chat and transcription, `MinScore` and chunking tuned with real PDFs, and trap questions proven to fail closed.
+Tune the AI with real material before the frontend relies on it: `MinScore` and `MaxScoreGap` with real PDFs (text and scanned), `qwen3.5:2b` vs `4b` with a trap-question list, `whisper-small` vs `whisper-large-turbo3` with real microphone recordings, `LMKitOcr` vs `VlmOcr` on noisy scans. Rate limits and security already shipped in BC-08.
 
 ## Scope
 

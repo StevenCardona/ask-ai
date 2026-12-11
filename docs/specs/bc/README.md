@@ -13,15 +13,16 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | 07 | [Chat RAG & SSE](./BC-07-chat-rag-and-sse.md) | Done | ChatGPT-like chat, streamed grounded answers, history with tags, LLM protections |
 | 08 | [Security baseline (OWASP)](./BC-08-security-baseline.md) | Done | Rate limits, lockout, headers, upload hardening, access-control tests |
 | 09 | [Voice dictation](./BC-09-audio-transcription.md) | Done | Whisper phrase by phrase → text box |
-| 10 | [Hardening & calibration](./BC-10-hardening-and-calibration.md) | Draft | Calibrated MinScore, model choice, trap tests |
+| 10 | [Documentation & simplification](./BC-10-documentation-and-simplification.md) | Draft | API reference for the frontend, docs and agent instructions match the code, small simplifications |
+| 11 | [Calibration with real documents](./BC-11-calibration.md) | Draft | MinScore / gap, chat and Whisper model choice, OCR on noisy scans |
 
 Track:
 
 ```text
 Foundation ─────────────── Features (no AI) ─────────── AI track (LM-Kit) ───────────────────────── Quality
-BC-01 ──► BC-02 ──────────► BC-03 ──► BC-04 ──────────► BC-05 ──► BC-06 ──► BC-07 ──► BC-08 ──► BC-09 ──────► BC-10
+BC-01 ──► BC-02 ──────────► BC-03 ──► BC-04 ──────────► BC-05 ──► BC-06 ──► BC-07 ──► BC-08 ──► BC-09 ──► BC-10 ──────► BC-11
 ```
 
-Numbering changed on 2026-12-10: security became BC-08, so audio moved to BC-09 and hardening / calibration to BC-10 (closed specs still say "BC-09" for calibration).
+Numbering changed on 2026-12-10 (security became BC-08, audio BC-09) and on 2026-12-11 (BC-10 became documentation and simplification, calibration moved to BC-11). Closed specs may still say "BC-09" or "BC-10" for calibration.
 
 `Draft` specs are intentionally lighter; each is refined and promoted to `Ready` with the user right before it starts.
