@@ -13,5 +13,5 @@ Statuses: `Not started` · `In progress` · `Done` · `Blocked`.
 | BC-06 Upload and index | Done | Merged into `dev` |
 | BC-07 Chat RAG & SSE | Done | Merged into `dev` |
 | BC-08 Security baseline (OWASP) | Done | Merged into `dev`; see `docs/context/bc/security.md` |
-| BC-09 Audio transcription | Not started | |
+| BC-09 Voice dictation | Done | Merged into `dev` |
 | BC-10 Hardening & calibration | Not started | |

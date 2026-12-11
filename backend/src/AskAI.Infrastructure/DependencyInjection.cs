@@ -1,3 +1,4 @@
+using AskAI.Infrastructure.Audio;
 using AskAI.Infrastructure.Chat;
 using AskAI.Infrastructure.Documents;
 using AskAI.Infrastructure.Shared.Ai;
@@ -25,6 +26,7 @@ public static class DependencyInjection
                 vectorsDirectory);
         });
         services.AddSingleton<IChatEngine, ChatEngine>();
+        services.AddSingleton<ISpeechTranscriber, SpeechTranscriber>();
 
         return services;
     }

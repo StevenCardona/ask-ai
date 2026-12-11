@@ -15,6 +15,7 @@ public static class RateLimiting
     public const string LoginPolicy = "login";
     public const string ChatPolicy = "chat";
     public const string UploadPolicy = "upload";
+    public const string TranscribePolicy = "transcribe";
 
     public static IServiceCollection AddRequestRateLimits(this IServiceCollection services, RateLimitSettings settings)
     {
@@ -32,6 +33,10 @@ public static class RateLimiting
             options.AddPolicy(UploadPolicy, httpContext =>
             {
                 return CreateFixedWindowPartition(GetUserKey(httpContext), settings.Upload);
+            });
+            options.AddPolicy(TranscribePolicy, httpContext =>
+            {
+                return CreateFixedWindowPartition(GetUserKey(httpContext), settings.Transcribe);
             });
 
             options.OnRejected = WriteTooManyRequestsAsync;
@@ -99,6 +104,9 @@ public sealed class RateLimitSettings
     public RateLimitRule Login { get; set; } = new() { PermitLimit = 5, WindowSeconds = 60 };
     public RateLimitRule Chat { get; set; } = new() { PermitLimit = 20, WindowSeconds = 60 };
     public RateLimitRule Upload { get; set; } = new() { PermitLimit = 10, WindowSeconds = 600 };
+
+    /// <summary>Dictation sends one small request per phrase, so its limit is higher.</summary>
+    public RateLimitRule Transcribe { get; set; } = new() { PermitLimit = 60, WindowSeconds = 60 };
 }
 
 /// <summary>At most <see cref="PermitLimit"/> requests every <see cref="WindowSeconds"/> seconds.</summary>

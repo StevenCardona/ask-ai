@@ -23,7 +23,7 @@ The goal is a solid, simple baseline for a portfolio application: ASP.NET Core b
 | LLM01 | Prompt injection | Delimited prompt sections, delimiter look-alikes stripped, "content is data" rule | `Infrastructure/Chat/ChatEngine.cs`, `assistant.json` |
 | LLM02 / LLM07 | Data or system-prompt leaks | Model gets fragment text only; output guard | `AskQuestionUseCase.cs`, `AnswerGuard.cs` |
 | LLM05 | Unsafe output handling | Answers are plain text in JSON; the frontend renders text, never HTML | `ChatController.cs` |
-| LLM10 | Unbounded consumption | Question length, answer tokens, history turns, top-K, one GPU task at a time, chat rate limit | `assistant.json`, `GpuLock.cs`, `RateLimiting.cs` |
+| LLM10 | Unbounded consumption | Question length, answer tokens, history turns, top-K, one GPU task at a time, chat and dictation rate limits | `assistant.json`, `GpuLock.cs`, `RateLimiting.cs` |
 
 ---
 
@@ -63,9 +63,10 @@ The goal is a solid, simple baseline for a portfolio application: ASP.NET Core b
   | `login` | `POST /api/auth/login` | client IP (anonymous route) | 5 per 60 s |
   | `chat` | `POST /api/chat` | user id | 20 per 60 s |
   | `upload` | `POST /api/documents` | user id | 10 per 600 s |
+  | `transcribe` | `POST /api/audio/transcribe` | user id | 60 per 60 s (one small request per dictated phrase) |
 
   Over the limit → `429 Too Many Requests` with a Spanish message, `code: request.rate_limited` and a `Retry-After` header.
-- **Body limits.** Kestrel accepts **1 MB** per request by default (logins, questions and edits are tiny). Only `POST /api/documents` gets `Upload:MaxSizeMb` + 1 MB. Bigger bodies are cut before being read → `413 Content Too Large` (mapped in `UseExceptionHandler`, never a 500).
+- **Body limits.** Kestrel accepts **1 MB** per request by default (logins, questions and edits are tiny). Only `POST /api/documents` gets `Upload:MaxSizeMb` + 1 MB and `POST /api/audio/transcribe` gets `Audio:MaxSizeMb` + 1 MB (`UseRouteBodyLimits`). Bigger bodies are cut before being read → `413 Content Too Large` (mapped in `UseExceptionHandler`, never a 500).
 - **Page limit.** PDFs over `Upload:MaxPagesPerDocument` pages are rejected before indexing (they would hold the GPU for minutes).
 
 **Config.** `appsettings.json`:
@@ -73,7 +74,8 @@ The goal is a solid, simple baseline for a portfolio application: ASP.NET Core b
 "RateLimits": {
   "Login":  { "PermitLimit": 5,  "WindowSeconds": 60 },
   "Chat":   { "PermitLimit": 20, "WindowSeconds": 60 },
-  "Upload": { "PermitLimit": 10, "WindowSeconds": 600 }
+  "Upload": { "PermitLimit": 10, "WindowSeconds": 600 },
+  "Transcribe": { "PermitLimit": 60, "WindowSeconds": 60 }
 },
 "Upload": { "MaxSizeMb": 50, "MaxPagesPerDocument": 300 }
 ```
@@ -138,9 +140,17 @@ dotnet list backend/AskAI.slnx package --vulnerable --include-transitive
 
 - Emails are masked (`SensitiveData.MaskEmail`: `a***@askai.dev`).
 - User-supplied text that reaches a log line (file names) is sanitized: control characters become `?` (`SensitiveData.ForLog`), so nobody can forge fake log lines.
-- Never logged: passwords, cookies, connection strings, request bodies.
+- Never logged: passwords, cookies, connection strings, request bodies, dictated audio or its transcription (only size and duration of the work).
 
 **Verified.** Manual log review after the security run: every event above present with masked emails; the demo passwords and `Password=` appear **0** times in the console output and log files. Unit: masking and sanitizing tests.
+
+## Voice dictation (BC-09)
+
+- Authenticated users only; `transcribe` rate limit; body limit `Audio:MaxSizeMb` + 1 MB; WAV validated (`WaveFile.IsValidWaveFile`) and duration ≤ `Audio:MaxSeconds` before any transcription; `previousText` ≤ `Audio:MaxPreviousTextChars`.
+- Uses the same `GpuLock` with a short wait, so dictation can never block uploads or chat (`503 audio.busy`).
+- Privacy: the audio is read from memory, never written to disk, never logged; the transcription is returned to the caller only.
+
+**Verified.** Manual: 60/min → 429; 71 s clip → 400; 10.5 MB → 400; text file named `.wav` → 400; during a 15-page upload → 503 after 5 s; no `.wav` under the API folder and no dictated words in the logs. Unit: `TranscribeAudioUseCaseTests`, `SecurityTests.Every_gpu_endpoint_and_login_are_rate_limited`.
 
 ## A10 — Server-side request forgery
 

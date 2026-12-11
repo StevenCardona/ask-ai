@@ -140,10 +140,12 @@ Chat normal, como ChatGPT o Claude: se escribe, se envía, se ve qué está haci
 
 ### Voz
 
-- Micrófono → `MediaRecorder` → `POST /api/audio/transcribe` → texto en la caja.
-- El usuario revisa y envía como mensaje de texto.
-- No usar Web Speech API del navegador (rompe el requisito de procesamiento local).
-- Límites: 60 s, 10 MB; formato webm/ogg → ffmpeg → WAV mono 16 kHz.
+- Se toca el micrófono → la app muestra “Escuchando…” → la persona habla → **el texto aparece en la caja frase por frase** (tras cada pausa corta) mientras sigue hablando.
+- La transcripción la hace Whisper de LM-Kit en el servidor (`whisper-small`, en la GPU, ~0,2–0,6 s por frase); nada sale del equipo.
+- El usuario revisa, corrige y envía como mensaje de texto. El chat **nunca** recibe audio.
+- El audio se procesa en memoria: **no se guarda** y no aparece en los logs.
+- No usar Web Speech API del navegador (envía la voz a Google o Microsoft; rompe el requisito de procesamiento local).
+- Límites: 60 s y 10 MB por envío; el navegador envía WAV (no hace falta ffmpeg).
 
 ### Discrepancia con la board
 

@@ -74,7 +74,7 @@ Admin nav: Chat + Documentos (+ Usuarios). User nav: Chat only.
 2. Show progress labels from `i18n` mapped to `step` events.
 3. On `done`, append assistant message + “Respondido en X,X s” from `durationMs`.
 4. On `error` (e.g. `busy`), show recoverable message; do not fake an answer.
-5. Mic: `MediaRecorder` → `POST /api/audio/transcribe` → put `text` into composer (user edits, then send). HTTPS required except localhost.
+5. Mic (phrase by phrase, BC-09): show “Escuchando…” with a level animation; capture with the Web Audio API; on a pause of ~0.7 s encode the phrase as WAV (mono 16 kHz) and `POST /api/audio/transcribe` (`audio` + `previousText` = composer text); append `text` to the composer; on `503 audio.busy` keep the audio and retry; user edits, then sends. HTTPS required except localhost.
 
 **No attachments** in composer (ignore board paperclip).
 
