@@ -143,7 +143,7 @@ Details: [`docs/context/frontend/architecture.md`](docs/context/frontend/archite
 - No external AI APIs — LM-Kit only.
 - Secrets only in `.env` (gitignored) or environment variables. Never in code, docs, logs or commits.
 - No paid or cloud services for AI or speech (no Web Speech API in the browser either).
-- **Frontend (TypeScript):** strict, no `any`; function components with named exports; braces always (ESLint `curly: all`) and the same naming rule as above; 2-space indentation, Prettier format; visible Spanish only in `web/src/i18n/es.ts`; never `dangerouslySetInnerHTML` — user and AI text is plain text; API limits only in `shared/limits.ts`. Lint warnings fail the build check.
+- **Frontend (TypeScript):** strict, no `any`; function components with named exports; braces always (oxlint `curly: all`) and the same naming rule as above; 2-space indentation, Prettier format; visible Spanish only in `web/src/i18n/es.ts`; never `dangerouslySetInnerHTML` — user and AI text is plain text; API limits only in `shared/limits.ts`. Lint warnings fail the build check.
 - Never commit `.env`, `data/`, `logs/`, `/models/`, `node_modules/`, `dist/`. Before committing, `git status` must show every new source file (a too-broad `.gitignore` rule once hid one).
 
 ---
