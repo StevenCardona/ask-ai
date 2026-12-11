@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | In progress |
 | Branch | `spec/bc-08-security-baseline` |
 | Depends on | BC-07 |
 
@@ -61,7 +61,7 @@ A solid, simple security baseline for the whole API, guided by the OWASP Top 10 
 - [ ] 5. Security logging (masked emails).
 - [ ] 6. Tests: lockout, password length, upload rules, authorization walk over every controller action, masked email.
 - [ ] 7. Manual check against the API: each row of the table with evidence; trap list for the chat.
-- [ ] 8. AGENTS.md (DoD: vulnerable packages), `architecture.md` Security, KB §7; progress + Close-out.
+- [ ] 8. `docs/context/bc/security.md` (English, user request): every protection — risk, how it works, where in the code, config, how it was verified. AGENTS.md (DoD: vulnerable packages), `architecture.md` links to it, KB §7; progress + Close-out.
 
 ## Acceptance criteria
 
