@@ -9,7 +9,7 @@ namespace AskAI.Infrastructure.Documents;
 /// <summary>
 /// LM-Kit <see cref="DocumentRag"/> on a file-system vector store (validated in BC-05):
 /// page-by-page import, native OCR (Spanish) only on pages without a text layer, one collection for every document.
-/// The GPU fits one heavy task at a time, so imports and deletes run one after another.
+/// Imports and deletes take the <see cref="GpuLock"/> themselves; searches run inside the chat's lock.
 /// </summary>
 public sealed class DocumentIndex : IDocumentIndex, IDisposable
 {
@@ -18,10 +18,11 @@ public sealed class DocumentIndex : IDocumentIndex, IDisposable
 
     private readonly FileSystemVectorStore _vectorStore;
     private readonly DocumentRag _documentRag;
-    private readonly SemaphoreSlim _oneOperationAtATime = new(1, 1);
+    private readonly GpuLock _gpuLock;
 
-    public DocumentIndex(AiModels aiModels, string vectorsDirectory)
+    public DocumentIndex(AiModels aiModels, GpuLock gpuLock, string vectorsDirectory)
     {
+        _gpuLock = gpuLock;
         _vectorStore = new FileSystemVectorStore(vectorsDirectory);
         _documentRag = new DocumentRag(aiModels.EmbeddingModel, _vectorStore)
         {
@@ -41,40 +42,66 @@ public sealed class DocumentIndex : IDocumentIndex, IDisposable
 
     public async Task<DocumentIndexResult> IndexAsync(Guid documentId, string fileName, string pdfPath, CancellationToken cancellationToken)
     {
-        await _oneOperationAtATime.WaitAsync(cancellationToken);
-        try
-        {
-            using var pdf = new Attachment(pdfPath);
-            var usedOcr = await HasPageWithoutTextAsync(pdf, cancellationToken);
+        return await _gpuLock.RunAsync(
+            async () =>
+            {
+                using var pdf = new Attachment(pdfPath);
+                var usedOcr = await HasPageWithoutTextAsync(pdf, cancellationToken);
 
-            var metadata = new DocumentRag.DocumentMetadata(fileName, documentId.ToString(), null!, null!);
-            await _documentRag.ImportDocumentAsync(pdf, metadata, DataSourceId, null!, cancellationToken);
+                var metadata = new DocumentRag.DocumentMetadata(fileName, documentId.ToString(), null!, null!);
+                await _documentRag.ImportDocumentAsync(pdf, metadata, DataSourceId, null!, cancellationToken);
 
-            return new DocumentIndexResult(pdf.PageCount, usedOcr);
-        }
-        finally
-        {
-            _oneOperationAtATime.Release();
-        }
+                return new DocumentIndexResult(pdf.PageCount, usedOcr);
+            },
+            cancellationToken);
     }
 
     public async Task DeleteAsync(Guid documentId, CancellationToken cancellationToken)
     {
-        await _oneOperationAtATime.WaitAsync(cancellationToken);
-        try
+        await _gpuLock.RunAsync(
+            async () =>
+            {
+                return await _documentRag.DeleteDocumentAsync(documentId.ToString(), DataSourceId, cancellationToken);
+            },
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<DocumentMatch>> SearchAsync(string question, int topK, float minScore, CancellationToken cancellationToken)
+    {
+        if (_documentRag.DataSources.Count == 0)
         {
-            await _documentRag.DeleteDocumentAsync(documentId.ToString(), DataSourceId, cancellationToken);
+            return [];
         }
-        finally
+
+        var partitions = await _documentRag.FindMatchingPartitionsAsync(
+            question,
+            topK,
+            minScore,
+            forceUniqueDataSource: false,
+            forceUniqueSection: false,
+            cancellationToken);
+
+        var matches = new List<DocumentMatch>();
+        foreach (var partition in partitions)
         {
-            _oneOperationAtATime.Release();
+            partition.Metadata.TryGetValue(DocumentRag.DocumentMetadata.DocumentIdKey, out var documentIdText);
+            partition.Metadata.TryGetValue(DocumentRag.DocumentMetadata.DocumentNameKey, out var fileName);
+            partition.Metadata.TryGetValue(DocumentRag.DocumentMetadata.PageNumberKey, out var pageNumberText);
+
+            matches.Add(new DocumentMatch(
+                Guid.TryParse(documentIdText, out var documentId) ? documentId : Guid.Empty,
+                fileName ?? string.Empty,
+                int.TryParse(pageNumberText, out var pageNumber) ? pageNumber : 0,
+                partition.Payload,
+                partition.Similarity));
         }
+
+        return matches;
     }
 
     public void Dispose()
     {
         _vectorStore.Dispose();
-        _oneOperationAtATime.Dispose();
     }
 
     /// <summary>A page without a text layer is read with OCR, which is what "used_ocr" reports.</summary>

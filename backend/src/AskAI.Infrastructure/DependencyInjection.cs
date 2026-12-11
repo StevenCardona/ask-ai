@@ -1,3 +1,4 @@
+using AskAI.Infrastructure.Chat;
 using AskAI.Infrastructure.Documents;
 using AskAI.Infrastructure.Shared.Ai;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,10 +16,15 @@ public static class DependencyInjection
 
         services.AddSingleton(aiSettings);
         services.AddSingleton<AiModels>();
+        services.AddSingleton<GpuLock>();
         services.AddSingleton<IDocumentIndex>(serviceProvider =>
         {
-            return new DocumentIndex(serviceProvider.GetRequiredService<AiModels>(), vectorsDirectory);
+            return new DocumentIndex(
+                serviceProvider.GetRequiredService<AiModels>(),
+                serviceProvider.GetRequiredService<GpuLock>(),
+                vectorsDirectory);
         });
+        services.AddSingleton<IChatEngine, ChatEngine>();
 
         return services;
     }

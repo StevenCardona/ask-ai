@@ -5,6 +5,7 @@ using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.Database;
 using AskAI.Database.Users;
 using AskAI.Infrastructure;
+using AskAI.Infrastructure.Chat;
 using AskAI.Infrastructure.Documents;
 using AskAI.Infrastructure.Shared.Ai;
 using AskAI.WebApi.Shared.Auth;
@@ -15,6 +16,9 @@ using Serilog;
 DotNetEnv.Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Everything that shapes the assistant (prompts, tone, style, limits) lives in assistant.json and reloads on change.
+builder.Configuration.AddJsonFile("assistant.json", optional: false, reloadOnChange: true);
 
 var databaseConnectionString = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Missing configuration 'ConnectionStrings:Database'.");
@@ -43,6 +47,7 @@ builder.Services.AddDatabase(databaseConnectionString);
 builder.Services.AddInfrastructure(uploadsPath, vectorsPath, aiSettings);
 builder.Services.AddApplication();
 builder.Services.Configure<UploadSettings>(builder.Configuration.GetSection("Upload"));
+builder.Services.Configure<AssistantSettings>(builder.Configuration.GetSection("Assistant"));
 builder.Services.AddCookieAuth();
 builder.Services.AddControllers()
     .AddJsonOptions(jsonOptions =>

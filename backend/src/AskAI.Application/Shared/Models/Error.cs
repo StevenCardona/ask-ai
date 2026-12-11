@@ -6,7 +6,8 @@ public enum ErrorType
     Unauthorized,
     Forbidden,
     NotFound,
-    Conflict
+    Conflict,
+    Busy
 }
 
 /// <summary>
@@ -37,5 +38,10 @@ public sealed record Error(ErrorType Type, string Code, string Message)
     public static Error Conflict(string code, string message)
     {
         return new Error(ErrorType.Conflict, code, message);
+    }
+
+    public static Error Busy(string code, string message)
+    {
+        return new Error(ErrorType.Busy, code, message);
     }
 }

@@ -6,8 +6,11 @@ public sealed class Conversation
     public Guid UserId { get; set; }
     public required string Title { get; set; }
 
-    /// <summary>Free-form JSON object chosen by the client, as JSON text (stored as jsonb).</summary>
-    public string? Tags { get; set; }
+    /// <summary>Labels the user gives the chat to group and filter the history (stored as a jsonb array).</summary>
+    public List<string> Tags { get; set; } = [];
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Last activity (new message, rename, tags), used to order the history.</summary>
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

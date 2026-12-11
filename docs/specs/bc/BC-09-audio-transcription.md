@@ -1,10 +1,10 @@
-# BC-08 — Audio transcription
+# BC-09 — Audio transcription
 
 | Field | Value |
 | --- | --- |
 | Status | Draft |
-| Branch | `spec/bc-08-audio-transcription` |
-| Depends on | BC-07 |
+| Branch | `spec/bc-09-audio-transcription` |
+| Depends on | BC-08 |
 
 ## Goal
 
