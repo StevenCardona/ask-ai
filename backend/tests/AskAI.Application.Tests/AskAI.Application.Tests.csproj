@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AskAI.Application\AskAI.Application.csproj" />
+    <ProjectReference Include="..\..\src\AskAI.WebApi\AskAI.WebApi.csproj" />
   </ItemGroup>
 
 </Project>

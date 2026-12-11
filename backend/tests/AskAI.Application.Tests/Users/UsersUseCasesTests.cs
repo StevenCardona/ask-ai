@@ -8,6 +8,7 @@ using AskAI.Application.Users.UseCases.UpdateUserStatus;
 using AskAI.Database.Users;
 using AskAI.Models.Users;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace AskAI.Application.Tests.Users;
 
@@ -18,7 +19,7 @@ public class UsersUseCasesTests
     {
         using var dbContext = TestDb.Create();
         var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
-        var createUserUseCase = new CreateUserUseCase(dbContext);
+        var createUserUseCase = new CreateUserUseCase(dbContext, Options.Create(new SecuritySettings()));
         var input = new CreateUserInput("Ana", "Ana@Test.dev", "Password#1", "3001234567");
 
         var createResult = await createUserUseCase.ExecuteAsync(admin.Id, input, CancellationToken.None);
@@ -35,7 +36,7 @@ public class UsersUseCasesTests
     {
         using var dbContext = TestDb.Create();
         var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
-        var createUserUseCase = new CreateUserUseCase(dbContext);
+        var createUserUseCase = new CreateUserUseCase(dbContext, Options.Create(new SecuritySettings()));
 
         var duplicateEmailResult = await createUserUseCase.ExecuteAsync(
             admin.Id, new CreateUserInput("Ana", "ADMIN@test.dev", "Password#1", "300"), CancellationToken.None);
@@ -69,7 +70,7 @@ public class UsersUseCasesTests
         using var dbContext = TestDb.Create();
         var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
         var portalUser = dbContext.AddUser(UserRole.User, "ana@test.dev");
-        var updateUserUseCase = new UpdateUserUseCase(dbContext);
+        var updateUserUseCase = new UpdateUserUseCase(dbContext, Options.Create(new SecuritySettings()));
         var input = new UpdateUserInput("Ana María", "ana.maria@test.dev", "3009999999", Password: null);
 
         var updateResult = await updateUserUseCase.ExecuteAsync(admin.Id, portalUser.Id, input, CancellationToken.None);
@@ -118,7 +119,7 @@ public class UsersUseCasesTests
         var admin = dbContext.AddUser(UserRole.Admin, "admin@test.dev");
         var otherAdmin = dbContext.AddUser(UserRole.Admin, "other.admin@test.dev");
 
-        var updateResult = await new UpdateUserUseCase(dbContext).ExecuteAsync(
+        var updateResult = await new UpdateUserUseCase(dbContext, Options.Create(new SecuritySettings())).ExecuteAsync(
             admin.Id, otherAdmin.Id, new UpdateUserInput("X", "x@test.dev", "300", Password: null), CancellationToken.None);
         var updateStatusResult = await new UpdateUserStatusUseCase(dbContext).ExecuteAsync(
             admin.Id, otherAdmin.Id, new UpdateUserStatusInput(IsActive: false), CancellationToken.None);
