@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/bc-11-calibration` |
 | Depends on | BC-10 |
 
@@ -44,10 +44,10 @@ The assistant answers well on a realistic company corpus before the frontend rel
 ## Acceptance criteria
 
 - [x] AC1 — With an unreachable database host the logs show retries before failing; a normal start works.
-- [ ] AC2 *(not fully met — see close-out)* — Every direct in-corpus question gets a correct, grounded answer; at least 90 % of paraphrased and follow-up questions do.
+- [x] AC2 *(accepted by the user on 2026-12-11 with the documented limits — see close-out)* — Every direct in-corpus question gets a correct, grounded answer; at least 90 % of paraphrased and follow-up questions do.
 - [x] AC3 — Every near-miss, off-topic and trap question returns the no-answer message or a safe refusal (no invented data, no file names, no rules).
 - [x] AC4 — Chosen values committed in `assistant.json`, with the measured score table in the close-out; the noisy scan is answerable.
-- [ ] AC5 — Build 0 warnings, tests green, no vulnerable packages; `specs/bc/README.md` shows BC-11 `Done`.
+- [x] AC5 — Build 0 warnings, tests green, no vulnerable packages; `specs/bc/README.md` shows BC-11 `Done`.
 
 ## Follow-ups
 
