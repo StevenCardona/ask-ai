@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/bc-10-documentation-and-simplification` |
 | Depends on | BC-09 |
 
@@ -44,20 +44,34 @@ Nothing above changes behaviour; every step is checked with the full test suite 
 
 ## Tasks
 
-- [ ] 1. Code: F1, F4, F7 (and F6 if approved); comment pass; build + tests + API smoke run after each step.
-- [ ] 2. `api-reference.md` written from the code (controllers, inputs/outputs, use-case validations, error codes, SSE writers), every example checked against the running API.
-- [ ] 3. Context docs: F2, F3, F5, workflow, frontend links.
-- [ ] 4. `AGENTS.md` / `CLAUDE.md`.
-- [ ] 5. Close-out; spec → `Done` in `specs/bc/README.md` before the merge.
+- [x] 1. Code: F1, F4, F7 (and F6 if approved); comment pass; build + tests + API smoke run after each step.
+- [x] 2. `api-reference.md` written from the code (controllers, inputs/outputs, use-case validations, error codes, SSE writers), every example checked against the running API.
+- [x] 3. Context docs: F2, F3, F5, workflow, frontend links.
+- [x] 4. `AGENTS.md` / `CLAUDE.md`.
+- [x] 5. Close-out; spec → `Done` in `specs/bc/README.md` before the merge.
 
 ## Acceptance criteria
 
-- [ ] AC1 — `api-reference.md` covers every route in `/openapi/v1.json` and every error `code` in the code (checked by a search), with examples matching real responses.
-- [ ] AC2 — Scalar shows the summaries of the controllers' actions.
-- [ ] AC3 — Behaviour unchanged: build 0 warnings, all tests green, smoke run (login, upload, chat SSE, dictation, history) OK, no vulnerable packages.
-- [ ] AC4 — Status lives only in `specs/bc/README.md`; no doc references `progress.md` / `build-plan.md`; `overview.md` matches the code.
-- [ ] AC5 — `AGENTS.md` / `CLAUDE.md` describe the implemented project and its rules accurately.
+- [x] AC1 — `api-reference.md` covers every route in `/openapi/v1.json` and every error `code` in the code (checked by a search), with examples matching real responses.
+- [x] AC2 — Scalar shows the summaries of the controllers' actions.
+- [x] AC3 — Behaviour unchanged: build 0 warnings, all tests green, smoke run (login, upload, chat SSE, dictation, history) OK, no vulnerable packages.
+- [x] AC4 — Status lives only in `specs/bc/README.md`; no doc references `progress.md` / `build-plan.md`; `overview.md` matches the code.
+- [x] AC5 — `AGENTS.md` / `CLAUDE.md` describe the implemented project and its rules accurately.
 
 ## Follow-ups
 
+- **BC-11:** in the final smoke run, "¿Cuántos días de vacaciones tengo?" found 1 fragment but the model answered with the no-answer message (the follow-up "¿Y se pueden acumular?" was answered correctly). With 4 documents loaded now, check retrieval and the prompt with real documents.
+- **Neon cold start:** the API stopped at startup three times with "Host desconocido" until Neon woke up (documented in `workflow.md`). If it keeps happening, consider a connection retry (rejected for now in BC-02).
+- **Frontend phase:** `context/frontend/progress.md` and `build-plan.md` repeat each other; decide when the frontend specs are written.
+
 ## Close-out
+
+- **F1** — `WebApi/Shared/Security/ApiSecurity.cs` (`AddApiSecurity` / `UseApiSecurity`) holds every security setting in pipeline order, with its OWASP reference; `Program.cs` 148 → 95 lines.
+- **F4** — XML documentation on for WebApi; every action has a one-line summary; `/openapi/v1.json` shows a summary for all 18 operations (AC2).
+- **F6** — test project renamed `AskAI.Tests` (folder, csproj, namespaces, slnx, `InternalsVisibleTo`).
+- **F7** — `DocumentIndex.DataSourceId` private; no code comment mentions a BC number; `UpdateUserUseCase` got its summary.
+- **Found and fixed:** the `models/` rule in `.gitignore` also hid `Application/Shared/Models/` (Windows ignores case), so `SecuritySettings.cs` from BC-08 was never committed and a fresh clone did not build. Rule is now `/models/`; a fresh clone of this branch builds with 0 warnings.
+- **Docs** — new `api-reference.md` (every example is a real response); `overview.md` rewritten; `architecture.md` checked against the code, with the settings table (F5) and GPU-lock table, endpoint list and SSE contract moved to `api-reference.md`; `workflow.md` (add a use case/endpoint today + practical tips); `security.md` points to `ApiSecurity`; frontend docs point to the API reference; `progress.md` and `build-plan.md` deleted (F2); `AGENTS.md` / `CLAUDE.md` updated.
+- **AC1** — scripted check: every route in `/openapi/v1.json` and every error `code` in the code appears in `api-reference.md`.
+- **AC3** — build 0 warnings; 59/59 tests; no vulnerable packages; smoke run after the code changes: headers, 401/403/404/409/413/429, login, users CRUD, upload (valid, invalid, duplicate), chat SSE (new, follow-up, no-answer), history (list, tag filter, rename, delete), dictation (2 phrases with context).
+- **AC4** — no doc references `progress.md` / `build-plan.md`; no broken relative links in `AGENTS.md` and `docs/context`.
