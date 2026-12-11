@@ -10,11 +10,13 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace AskAI.WebApi.Auth;
 
+/// <summary>Cookie session: log in, log out and who am I.</summary>
 [Route("api/auth")]
 public sealed class AuthController(
     LoginUseCase loginUseCase,
     GetCurrentUserUseCase getCurrentUserUseCase) : ApiController
 {
+    /// <summary>Checks email and password and sets the session cookie. Every failure answers with the same message.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimiting.LoginPolicy)]
@@ -32,7 +34,7 @@ public sealed class AuthController(
         return Ok(loginResult.Value);
     }
 
-    /// <summary>Only removes the cookie, so it has no use case.</summary>
+    /// <summary>Ends the session (removes the cookie; there is no use case behind it).</summary>
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
@@ -40,6 +42,7 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    /// <summary>The logged-in user (id, name, email, phone, role). 401 when there is no valid session.</summary>
     [HttpGet("me")]
     public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken)
     {

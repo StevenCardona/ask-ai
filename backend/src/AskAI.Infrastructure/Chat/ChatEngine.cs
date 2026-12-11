@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace AskAI.Infrastructure.Chat;
 
 /// <summary>
-/// Chat model calls with the BC-05 settings (greedy decoding, no reasoning). Every prompt comes from
+/// Chat model calls with greedy decoding and reasoning off (fast and repeatable). Every prompt comes from
 /// <see cref="AssistantSettings"/> (assistant.json); this class only fills the templates.
 /// </summary>
 public sealed partial class ChatEngine(AiModels aiModels, IOptionsMonitor<AssistantSettings> assistantSettings) : IChatEngine

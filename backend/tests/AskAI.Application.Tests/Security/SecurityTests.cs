@@ -27,7 +27,7 @@ using Microsoft.Extensions.Options;
 
 namespace AskAI.Application.Tests.Security;
 
-/// <summary>The BC-08 security baseline (docs/context/bc/security.md), one test per protection that can be unit-tested.</summary>
+/// <summary>The security baseline (docs/context/bc/security.md), one test per protection that can be unit-tested.</summary>
 public sealed class SecurityTests : IDisposable
 {
     private const string RightPassword = TestDb.Password;

@@ -5,7 +5,7 @@ using LMKit.Speech;
 namespace AskAI.Infrastructure.Audio;
 
 /// <summary>
-/// LM-Kit Whisper (BC-09 spike: whisper-small on the GPU, 0.2–0.65 s for 3–18 s of Spanish).
+/// LM-Kit Whisper speech-to-text in Spanish (whisper-small on the GPU: 0.2–0.65 s for 3–18 s of audio).
 /// The audio is read from memory and never written to disk. LM-Kit resamples any WAV to mono 16 kHz itself.
 /// </summary>
 public sealed class SpeechTranscriber(AiModels aiModels) : ISpeechTranscriber

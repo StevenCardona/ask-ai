@@ -27,6 +27,7 @@ public sealed class ChatController(
     ILogger<ChatController> logger) : ApiController
 {
     /// <summary>
+    /// Asks a question (new conversation, follow-up, or edit of the last question) answered only from the documents.
     /// Answers with Server-Sent Events: "status" (step), "delta" (answer text as it is written), then "done" or "error".
     /// Closing the request cancels the answer and nothing is saved.
     /// </summary>
@@ -76,6 +77,7 @@ public sealed class ChatController(
         return new EmptyResult();
     }
 
+    /// <summary>The caller's conversations, most recent first; "tag" filters by one tag.</summary>
     [HttpGet("conversations")]
     public async Task<IActionResult> GetConversations([FromQuery] string? tag, CancellationToken cancellationToken)
     {
@@ -83,6 +85,7 @@ public sealed class ChatController(
         return FromResult(conversationsResult);
     }
 
+    /// <summary>Messages of one of the caller's conversations, in reading order.</summary>
     [HttpGet("conversations/{id:guid}/messages")]
     public async Task<IActionResult> GetConversationMessages(Guid id, CancellationToken cancellationToken)
     {
@@ -90,6 +93,7 @@ public sealed class ChatController(
         return FromResult(messagesResult);
     }
 
+    /// <summary>Renames a conversation and sets its tags.</summary>
     [HttpPatch("conversations/{id:guid}")]
     public async Task<IActionResult> UpdateConversation(Guid id, UpdateConversationInput input, CancellationToken cancellationToken)
     {
@@ -97,6 +101,7 @@ public sealed class ChatController(
         return FromResult(updateResult);
     }
 
+    /// <summary>Deletes one of the caller's conversations with its messages.</summary>
     [HttpDelete("conversations/{id:guid}")]
     public async Task<IActionResult> DeleteConversation(Guid id, CancellationToken cancellationToken)
     {
@@ -104,6 +109,7 @@ public sealed class ChatController(
         return FromResult(deleteResult);
     }
 
+    /// <summary>Deletes all of the caller's conversations.</summary>
     [HttpDelete("conversations")]
     public async Task<IActionResult> DeleteAllConversations(CancellationToken cancellationToken)
     {

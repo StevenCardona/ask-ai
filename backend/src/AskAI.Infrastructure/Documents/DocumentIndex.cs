@@ -7,13 +7,13 @@ using LMKit.Retrieval;
 namespace AskAI.Infrastructure.Documents;
 
 /// <summary>
-/// LM-Kit <see cref="DocumentRag"/> on a file-system vector store (validated in BC-05):
+/// LM-Kit <see cref="DocumentRag"/> on a file-system vector store:
 /// page-by-page import, native OCR (Spanish) only on pages without a text layer, one collection for every document.
 /// Imports and deletes take the <see cref="GpuLock"/> themselves; searches run inside the chat's lock.
 /// </summary>
 public sealed class DocumentIndex : IDocumentIndex, IDisposable
 {
-    public const string DataSourceId = "documents";
+    private const string DataSourceId = "documents";
     private const string OcrLanguage = "spa";
 
     private readonly FileSystemVectorStore _vectorStore;

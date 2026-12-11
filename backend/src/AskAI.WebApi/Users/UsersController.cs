@@ -20,6 +20,7 @@ public sealed class UsersController(
     UpdateUserStatusUseCase updateUserStatusUseCase,
     DeleteUserUseCase deleteUserUseCase) : ApiController
 {
+    /// <summary>Lists portal users (role User).</summary>
     [HttpGet]
     public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
     {
@@ -27,6 +28,7 @@ public sealed class UsersController(
         return FromResult(usersResult);
     }
 
+    /// <summary>Creates a portal user (always role User).</summary>
     [HttpPost]
     public async Task<IActionResult> CreateUser(CreateUserInput input, CancellationToken cancellationToken)
     {
@@ -39,6 +41,7 @@ public sealed class UsersController(
         return Created($"/api/users/{createResult.Value.Id}", createResult.Value);
     }
 
+    /// <summary>Edits name, email and phone; the password changes only when "password" is sent.</summary>
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> UpdateUser(Guid id, UpdateUserInput input, CancellationToken cancellationToken)
     {
@@ -46,6 +49,7 @@ public sealed class UsersController(
         return FromResult(updateResult);
     }
 
+    /// <summary>Activates or deactivates a user; a deactivated user loses its session on its next request.</summary>
     [HttpPatch("{id:guid}/status")]
     public async Task<IActionResult> UpdateUserStatus(Guid id, UpdateUserStatusInput input, CancellationToken cancellationToken)
     {
@@ -53,6 +57,7 @@ public sealed class UsersController(
         return FromResult(updateStatusResult);
     }
 
+    /// <summary>Permanently deletes a user and its conversations.</summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteUser(Guid id, CancellationToken cancellationToken)
     {
