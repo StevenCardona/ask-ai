@@ -3,9 +3,11 @@ using AskAI.Application.Documents.UseCases.GetDocuments;
 using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.WebApi.Shared;
 using AskAI.WebApi.Shared.Auth;
+using AskAI.WebApi.Shared.Security;
 using AskAI.WebApi.Shared.Sse;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AskAI.WebApi.Documents;
 
@@ -22,6 +24,7 @@ public sealed class DocumentsController(
     /// Answers with Server-Sent Events: "started", "uploaded", "failed" per file and a final "done".
     /// </summary>
     [HttpPost]
+    [EnableRateLimiting(RateLimiting.UploadPolicy)]
     [Consumes("multipart/form-data")]
     [Produces("text/event-stream")]
     public async Task<IActionResult> UploadDocuments(List<IFormFile> files, CancellationToken cancellationToken)

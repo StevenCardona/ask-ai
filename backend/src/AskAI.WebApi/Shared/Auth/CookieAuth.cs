@@ -15,7 +15,7 @@ public static class CookieAuth
 {
     public const string AdminPolicy = "Admin";
 
-    public static IServiceCollection AddCookieAuth(this IServiceCollection services)
+    public static IServiceCollection AddCookieAuth(this IServiceCollection services, bool isDevelopment)
     {
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
@@ -23,6 +23,9 @@ public static class CookieAuth
                 options.Cookie.Name = "askai.auth";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Lax;
+
+                // OWASP A02: outside Development the cookie only travels over HTTPS.
+                options.Cookie.SecurePolicy = isDevelopment ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.SlidingExpiration = true;
 
@@ -33,6 +36,14 @@ public static class CookieAuth
                 };
                 options.Events.OnRedirectToAccessDenied = context =>
                 {
+                    // OWASP A09: a user reaching an admin route is worth a trace.
+                    var logger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Security");
+                    logger.LogWarning(
+                        "Forbidden: user {UserId} tried {Method} {Path}.",
+                        context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier),
+                        context.Request.Method,
+                        context.Request.Path);
+
                     return SetStatusCode(context.Response, StatusCodes.Status403Forbidden);
                 };
                 options.Events.OnValidatePrincipal = ValidateSessionAgainstDatabaseAsync;

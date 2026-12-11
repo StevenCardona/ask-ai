@@ -3,16 +3,17 @@ using AskAI.Application.Shared.Models;
 using AskAI.Database;
 using AskAI.Database.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AskAI.Application.Users.UseCases.UpdateUser;
 
-public sealed class UpdateUserUseCase(AppDbContext dbContext)
+public sealed class UpdateUserUseCase(AppDbContext dbContext, IOptions<SecuritySettings> securitySettings)
 {
     public async Task<Result> ExecuteAsync(Guid actorId, Guid userId, UpdateUserInput input, CancellationToken cancellationToken)
     {
         var normalizedEmail = UserFields.NormalizeEmail(input.Email);
 
-        var validationError = UserFields.Validate(input.FullName, normalizedEmail, input.PhoneNumber, input.Password);
+        var validationError = UserFields.Validate(input.FullName, normalizedEmail, input.PhoneNumber, input.Password, securitySettings.Value.MinPasswordLength);
         if (validationError is not null)
         {
             return validationError;
