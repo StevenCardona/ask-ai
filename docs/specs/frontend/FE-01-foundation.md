@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/fe-01-foundation` |
 | Depends on | BC-11 (backend complete) |
 
@@ -83,22 +83,43 @@ Base components (board "Componentes clave"):
 
 ## Tasks
 
-- [ ] 1. Scaffold Vite `react-ts` in `web/`; remove demo files; strict TS; `@/` alias; npm scripts `dev`, `build` (`tsc -b && vite build`), `lint`, `test`, `format`.
-- [ ] 2. Tailwind v4 + DESIGN tokens (colors, typography, radius, spacing) + Inter; ESLint `curly: all` and no `any`; Prettier.
-- [ ] 3. Vite proxy `/api` and `/health` → `http://localhost:5146`.
-- [ ] 4. `i18n/es.ts`, `shared/limits.ts`, `apiClient` + tests (ProblemDetails with code, without code, 204, `Retry-After`).
-- [ ] 5. Base UI components; `AppLayout` + `Header` (logo; nav comes in FE-02); placeholder pages; `/dev/ui`.
-- [ ] 6. Favicon and logos (resized ASCII copies of `docs/design/assets/`).
-- [ ] 7. Update AGENTS.md commands and `architecture.md` only if something changed during the work; Close-out.
+- [x] 1. Scaffold Vite `react-ts` in `web/`; remove demo files; strict TS; `@/` alias; npm scripts `dev`, `build` (`tsc -b && vite build`), `lint`, `test`, `format`.
+- [x] 2. Tailwind v4 + DESIGN tokens (colors, typography, radius, spacing) + Inter; ESLint `curly: all` and no `any`; Prettier.
+- [x] 3. Vite proxy `/api` and `/health` → `http://localhost:5146`.
+- [x] 4. `i18n/es.ts`, `shared/limits.ts`, `apiClient` + tests (ProblemDetails with code, without code, 204, `Retry-After`).
+- [x] 5. Base UI components; `AppLayout` + `Header` (logo; nav comes in FE-02); placeholder pages; `/dev/ui`.
+- [x] 6. Favicon and logos (resized ASCII copies of `docs/design/assets/`).
+- [x] 7. Update AGENTS.md commands and `architecture.md` only if something changed during the work; Close-out.
 
 ## Acceptance criteria
 
-- [ ] AC1 — `npm run build` 0 errors; `npm run lint` 0 warnings; `npm test` green; `npm audit` no high/critical.
-- [ ] AC2 — `npm run dev` opens `http://localhost:5173`: navy canvas, Inter, header with the AskAI logo, placeholder page.
-- [ ] AC3 — `/dev/ui` shows every base component matching the board (Enviar, Cancelar, Procesado badge, search field, toast, dialog, logo + dots, progress bar).
-- [ ] AC4 — With the API running, `/health` through the dev server answers `Healthy` (proxy, same origin).
-- [ ] AC5 — No Spanish literal in `.tsx` files, no `any`; `git status` shows every new source file and no `node_modules/` or `dist/`.
+- [x] AC1 — `npm run build` 0 errors; `npm run lint` 0 warnings; `npm test` green; `npm audit` no high/critical.
+- [x] AC2 — `npm run dev` opens `http://localhost:5173`: navy canvas, Inter, header with the AskAI logo, placeholder page.
+- [x] AC3 — `/dev/ui` shows every base component matching the board (Enviar, Cancelar, Procesado badge, search field, toast, dialog, logo + dots, progress bar).
+- [x] AC4 — With the API running, `/health` through the dev server answers `Healthy` (proxy, same origin).
+- [x] AC5 — No Spanish literal in `.tsx` files, no `any`; `git status` shows every new source file and no `node_modules/` or `dist/`.
 
 ## Follow-ups
 
 ## Close-out
+
+2026-12-11 — Done.
+
+Evidence:
+
+- AC1 — `npm run build` (tsc -b + vite build) 0 errors; `npm run lint` (oxlint `--deny-warnings`) 0 findings; `npm test` 7/7 (`apiClient`: JSON + cookie, FormData, 204, ProblemDetails with and without `code`, `Retry-After`, network failure); `npm audit` 0 vulnerabilities; `prettier --check` clean.
+- AC2 — `npm run dev` on `http://localhost:5173`; `/` redirects to `/chat`: navy canvas, Inter, header with the AskAI wordmark (headless Edge screenshot).
+- AC3 — `/dev/ui` screenshot: Enviar, Cancelar, Subir PDF, Eliminar, loading button, mic icon button, search field, field with error, badges (Procesado, En proceso…, Se reintentará, Error, OCR), logo + 3 dots with step label, spinner, progress bar, wordmark and mark. Toast and confirm dialog open on click; they need a manual look in the browser (headless screenshot cannot click).
+- AC4 — API on 5146 (`--no-launch-profile`) + dev server: `GET /health` via 5173 → `200 Healthy`; `GET /api/auth/me` → `401` ProblemDetails; extra: login via the proxy → `200` + cookie, `me` with that cookie → `200`, logout → `204` (same-origin cookie works).
+- AC5 — grep: no accented/Spanish literals in `.tsx`, no `any`; `git status` listed every new file; `node_modules/` and `dist/` ignored by the root `.gitignore`. The `/dev/ui` page is not in the production bundle (only its texts, because `es.ts` is one object).
+
+Deviations:
+
+- **oxlint instead of ESLint:** the current Vite template ships oxlint. Kept it (no extra packages); rules added: `curly: all`, `typescript/no-explicit-any`, `react/no-danger`. AGENTS.md and architecture.md updated.
+- Versions from the template: React 19, Vite 8, TypeScript 7, React Router 8, Vitest 5, Tailwind 4.
+- Template `web/.gitignore` and README removed (root `.gitignore` already covers `node_modules/` and `dist/`); `.prettierignore` (`dist`) added so `prettier --check .` skips build output.
+- Tailwind default palette removed (`--color-*: initial`): only DESIGN colours exist as classes.
+- `PlaceholderPage` (shared/layout) is temporary: each later spec replaces its route with the real page and the last one removes it.
+- Logos: robot mark cropped and resized to 256 px, wordmark to 600 px (≈ 60 KB / 128 KB) with a one-off script in the scratchpad; favicon = the user's `.ico` as is (270 KB).
+
+Simplicity check: only the listed packages; no component/state/i18n library; base components are the ones in the board's "Componentes clave" plus spinner/progress/dots asked by the user.
