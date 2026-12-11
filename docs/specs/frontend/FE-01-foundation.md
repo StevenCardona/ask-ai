@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Ready |
+| Status | In progress |
 | Branch | `spec/fe-01-foundation` |
 | Depends on | BC-11 (backend complete) |
 
