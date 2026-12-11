@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Ready |
+| Status | In progress |
 | Branch | `spec/bc-11-calibration` |
 | Depends on | BC-10 |
 
