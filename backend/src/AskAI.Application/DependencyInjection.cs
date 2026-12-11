@@ -1,3 +1,4 @@
+using AskAI.Application.Audio.UseCases.TranscribeAudio;
 using AskAI.Application.Auth.UseCases.GetCurrentUser;
 using AskAI.Application.Auth.UseCases.Login;
 using AskAI.Application.Chat.UseCases.AskQuestion;
@@ -47,6 +48,9 @@ public static class DependencyInjection
         services.AddScoped<UpdateConversationUseCase>();
         services.AddScoped<DeleteConversationUseCase>();
         services.AddScoped<DeleteAllConversationsUseCase>();
+
+        // Audio
+        services.AddScoped<TranscribeAudioUseCase>();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using AskAI.Application;
+using AskAI.Application.Audio.UseCases.TranscribeAudio;
 using AskAI.Application.Documents.UseCases.CleanUpIncompleteUploads;
 using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.Database;
@@ -40,7 +41,12 @@ builder.WebHost.ConfigureKestrel(kestrelOptions =>
     kestrelOptions.Limits.MaxRequestBodySize = RequestBodyLimits.DefaultMaxBodyBytes;
     kestrelOptions.AddServerHeader = false;
 });
-var uploadMaxBodyBytes = (uploadSettings.MaxSizeMb + 1) * 1024L * 1024L;
+var audioSettings = builder.Configuration.GetSection("Audio").Get<AudioSettings>() ?? new AudioSettings();
+var largerBodyLimits = new Dictionary<string, long>
+{
+    ["/api/documents"] = (uploadSettings.MaxSizeMb + 1) * 1024L * 1024L,
+    ["/api/audio/transcribe"] = (audioSettings.MaxSizeMb + 1) * 1024L * 1024L
+};
 
 builder.Services.AddSerilog(loggerConfiguration =>
 {
@@ -56,6 +62,7 @@ builder.Services.AddApplication();
 builder.Services.Configure<UploadSettings>(builder.Configuration.GetSection("Upload"));
 builder.Services.Configure<AssistantSettings>(builder.Configuration.GetSection("Assistant"));
 builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
+builder.Services.Configure<AudioSettings>(builder.Configuration.GetSection("Audio"));
 builder.Services.AddCookieAuth(isDevelopment);
 builder.Services.AddRequestRateLimits(rateLimitSettings);
 
@@ -117,7 +124,7 @@ if (!isDevelopment)
 }
 
 app.UseSecurityHeaders();
-app.UseUploadBodyLimit(uploadMaxBodyBytes);
+app.UseRouteBodyLimits(largerBodyLimits);
 app.UseSerilogRequestLogging();
 
 if (allowedCorsOrigins.Length > 0)

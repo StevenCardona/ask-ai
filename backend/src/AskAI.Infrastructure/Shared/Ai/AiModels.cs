@@ -18,6 +18,7 @@ public sealed class AiModels : IDisposable
 
         EmbeddingModel = LoadModel(aiSettings.EmbeddingModel, logger);
         ChatModel = LoadModel(aiSettings.ChatModel, logger);
+        SpeechModel = LoadModel(aiSettings.SpeechModel, logger);
     }
 
     /// <summary>Generates the answers.</summary>
@@ -26,10 +27,14 @@ public sealed class AiModels : IDisposable
     /// <summary>Turns text into vectors for document search.</summary>
     public LM EmbeddingModel { get; }
 
+    /// <summary>Whisper model for voice dictation (speech to text).</summary>
+    public LM SpeechModel { get; }
+
     public void Dispose()
     {
         ChatModel.Dispose();
         EmbeddingModel.Dispose();
+        SpeechModel.Dispose();
     }
 
     private static LM LoadModel(string modelId, ILogger logger)
