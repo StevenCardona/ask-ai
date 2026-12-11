@@ -16,7 +16,7 @@ How the AskAI backend is built. Rules for agents: [`AGENTS.md`](../../../AGENTS.
 | OCR | `LMKitOcr` (native, CPU, no model, Spanish) for pages without text |
 | Vectors | LM-Kit `DocumentRag` on a `FileSystemVectorStore` → `data/vectors` (collection `documents`) |
 | PDF files | Disk → `data/uploads/{documentId}.pdf` |
-| Audio | FFMpegCore + ffmpeg (browser audio → WAV mono 16 kHz) |
+| Speech | LM-Kit Whisper (`whisper-small`, GPU); the browser sends WAV, no ffmpeg |
 | Logs | Serilog (console + file) |
 | API docs | OpenAPI + Scalar |
 | Tests | xunit |
@@ -34,7 +34,7 @@ backend/
   src/
     AskAI.Models/              Entities + enums
     AskAI.Database/            AppDbContext, configurations, migrations
-    AskAI.Infrastructure/      File storage, LM-Kit, ffmpeg
+    AskAI.Infrastructure/      File storage, LM-Kit (documents, chat, speech)
     AskAI.Application/         Use cases
     AskAI.WebApi/              Endpoints, Program.cs
   tests/
@@ -71,7 +71,7 @@ AskAI.Database/
 AskAI.Infrastructure/
   Documents/   DocumentFileStorage (PDFs on disk), document indexing (DocumentRag)
   Chat/        chat model wrapper
-  Audio/       ffmpeg + Whisper
+  Audio/       SpeechTranscriber (Whisper)
   Shared/Ai/   AiModels (LM-Kit models loaded at startup), AiSettings
 
 AskAI.Application/
@@ -115,7 +115,7 @@ public sealed class GetUsersUseCase(AppDbContext db)
     "EmbeddingModel": "embeddinggemma-2"
   },
   "Upload": { "MaxSizeMb": 50 },
-  "Audio": { "MaxSeconds": 60, "MaxSizeMb": 10 }
+  "Audio": { "MaxSeconds": 60, "MaxSizeMb": 10, "MaxPreviousTextChars": 500, "BusyTimeoutSeconds": 5 }
 }
 ```
 
@@ -153,6 +153,10 @@ LLM security (OWASP LLM Top 10): prompt sections are delimited and look-alike de
 
 ---
 
+## Voice dictation (BC-09)
+
+Phrase by phrase: the frontend records with the Web Audio API, detects a short pause, encodes that phrase as WAV and posts it with `previousText` (the text already in the box, given to Whisper as context). The backend validates (WAV, ≤ `Audio:MaxSeconds`, ≤ `Audio:MaxSizeMb`), takes the `GpuLock` with a short wait (`Audio:BusyTimeoutSeconds` → `503 audio.busy`) and returns `{ text }`. Silence → empty text (`SuppressHallucinations` + voice activity detection). Audio stays in memory; neither audio nor text is logged.
+
 ## Endpoints
 
 No public registration; demo admin and demo user seeded from `Seed:*` config.
@@ -165,7 +169,7 @@ No public registration; demo admin and demo user seeded from `Seed:*` config.
 | `GET, POST /api/documents` · `DELETE /api/documents/{id}` | Admin | BC-04 |
 | `POST /api/chat` (SSE) | Auth | BC-07 |
 | `GET, DELETE /api/conversations` (`?tag=`) · `GET /{id}/messages` · `PATCH, DELETE /{id}` | Auth, own conversations only | BC-07 |
-| `POST /api/audio/transcribe` | Auth | BC-09 |
+| `POST /api/audio/transcribe` (multipart `audio` WAV + optional `previousText`) → `{ text }` | Auth | BC-09 |
 
 ### SSE contract (`POST /api/chat`)
 

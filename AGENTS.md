@@ -45,7 +45,7 @@ AGENTS.md  CLAUDE.md      Agent instructions (CLAUDE.md imports this file)
 backend/                  .NET solution (created in BC-01)
   src/AskAI.Models          Entities + enums
   src/AskAI.Database        DbContext, EF configurations, migrations
-  src/AskAI.Infrastructure  External things: file storage, LM-Kit, ffmpeg
+  src/AskAI.Infrastructure  External things: file storage, LM-Kit (documents, chat, speech)
   src/AskAI.Application     Use cases
   src/AskAI.WebApi          Endpoints + Program.cs
   tests/AskAI.Application.Tests

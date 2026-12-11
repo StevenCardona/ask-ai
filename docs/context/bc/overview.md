@@ -29,7 +29,7 @@ An ASP.NET Core API (.NET 10) that:
 | Chat RAG + response rules + Scalar/OpenAPI verification | Fase 1 | Not started |
 | Scanned PDFs (OCR) + `MinScore` calibration | Fase 2 | Not started |
 | Auth (own users table, cookie, roles), seed users, users API | Needed by frontend | Not started |
-| Audio transcribe endpoint (ffmpeg + Whisper) | Needed by frontend voz | Not started |
+| Voice dictation endpoint (LM-Kit Whisper, phrase by phrase) | Needed by frontend voz | Done (BC-09) |
 | SSE contract for chat progress | Needed by frontend | Not started |
 
 ## Deferred to frontend phase
