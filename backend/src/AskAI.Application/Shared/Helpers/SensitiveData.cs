@@ -14,4 +14,13 @@ public static class SensitiveData
 
         return $"{email[0]}***{email[atIndex..]}";
     }
+
+    /// <summary>
+    /// Replaces control characters (new lines, escapes…) in user-supplied text before it is logged,
+    /// so nobody can forge fake log lines through a file name (OWASP A09, log injection).
+    /// </summary>
+    public static string ForLog(string userText)
+    {
+        return string.Concat(userText.Select(character => char.IsControl(character) ? '?' : character));
+    }
 }

@@ -20,7 +20,7 @@ public sealed class DeleteUserUseCase(AppDbContext dbContext, ILogger<DeleteUser
         dbContext.Users.Remove(user);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation("User {ActorId} deleted user {UserId} ({Email}).", actorId, userId, user.Email);
+        logger.LogInformation("User {ActorId} deleted user {UserId} ({MaskedEmail}).", actorId, userId, SensitiveData.MaskEmail(user.Email));
         return Result.Success();
     }
 }

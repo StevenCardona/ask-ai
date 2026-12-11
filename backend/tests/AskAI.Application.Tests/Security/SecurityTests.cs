@@ -97,6 +97,12 @@ public sealed class SecurityTests : IDisposable
     }
 
     [Fact]
+    public void Control_characters_in_user_text_cannot_forge_log_lines()
+    {
+        Assert.Equal("informe??[ERR] falso.pdf", SensitiveData.ForLog("informe\r\n[ERR] falso.pdf"));
+    }
+
+    [Fact]
     public async Task Password_protected_pdfs_are_detected_even_when_the_marker_crosses_a_read_boundary()
     {
         var filler = new string('x', (64 * 1024) - 12);

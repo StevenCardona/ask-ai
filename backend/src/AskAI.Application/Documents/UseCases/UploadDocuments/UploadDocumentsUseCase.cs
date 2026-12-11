@@ -1,3 +1,4 @@
+using AskAI.Application.Shared.Helpers;
 using AskAI.Application.Shared.Models;
 using AskAI.Database;
 using AskAI.Infrastructure.Documents;
@@ -159,7 +160,7 @@ public sealed class UploadDocumentsUseCase(
 
             if (validationError is not null)
             {
-                logger.LogWarning("Upload of {FileName} rejected: {Code}.", fileName, validationError.Code);
+                logger.LogWarning("Upload of {FileName} rejected: {Code}.", SensitiveData.ForLog(fileName), validationError.Code);
                 var message = $"{fileName}: {validationError.Message}";
                 failedUploads.Add(new FailedUpload(fileName, validationError.Code, message));
                 await reportProgress(new UploadProgressEvent(UploadProgressStep.Failed, fileName, message)

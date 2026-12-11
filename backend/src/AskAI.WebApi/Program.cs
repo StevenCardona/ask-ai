@@ -98,7 +98,15 @@ await using (var startupScope = app.Services.CreateAsyncScope())
     await cleanUpIncompleteUploadsUseCase.ExecuteAsync(CancellationToken.None);
 }
 
-app.UseExceptionHandler();
+// Bad requests rejected by the server itself (for example a body over the limit → 413) keep their own status;
+// anything else is a 500 without details (OWASP A05).
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception =>
+    {
+        return exception is BadHttpRequestException badRequest ? badRequest.StatusCode : StatusCodes.Status500InternalServerError;
+    }
+});
 app.UseStatusCodePages();
 
 if (!isDevelopment)
