@@ -4,6 +4,8 @@ How AskAI protects its users, its data and its AI, mapped to the [OWASP Top 10 (
 
 The goal is a solid, simple baseline for a portfolio application: ASP.NET Core built-ins and a few small classes, no extra services. Out of scope on purpose: WAF, CAPTCHA, MFA, password reset, antivirus scanning, penetration testing.
 
+All the HTTP-level wiring (limits, cookie auth, rate limits, CORS, error handling, HTTPS, headers) is registered in one place, in pipeline order: `AskAI.WebApi/Shared/Security/ApiSecurity.cs` (`AddApiSecurity` / `UseApiSecurity`).
+
 ---
 
 ## Map
@@ -11,10 +13,10 @@ The goal is a solid, simple baseline for a portfolio application: ASP.NET Core b
 | OWASP | Risk | Protection | Code |
 | --- | --- | --- | --- |
 | A01 | Seeing or changing what you should not | Authenticated by default, admin policy, per-request session check, owner filter on chats | `WebApi/Shared/Auth/CookieAuth.cs`, `Application/Shared/Helpers/OwnedConversations.cs` |
-| A02 | Session over plain HTTP | HTTPS + HSTS + `Secure` cookie outside Development | `Program.cs`, `CookieAuth.cs` |
+| A02 | Session over plain HTTP | HTTPS + HSTS + `Secure` cookie outside Development | `ApiSecurity.cs`, `CookieAuth.cs` |
 | A03 | Injection | EF Core parameters only; control characters rejected in file names | everywhere (no raw SQL), `PdfUploadHelper.cs` |
 | A04 | Abuse of the API and the GPU | Rate limits, body limits, page limit | `WebApi/Shared/Security/RateLimiting.cs`, `RequestBodyLimits.cs`, `DocumentIndex.cs` |
-| A05 | Misconfiguration | Security headers, no `Server` header, no error details, CORS closed by default | `SecurityHeaders.cs`, `Program.cs` |
+| A05 | Misconfiguration | Security headers, no `Server` header, no error details, CORS closed by default | `SecurityHeaders.cs`, `ApiSecurity.cs` |
 | A06 | Vulnerable packages | Build fails on known advisories; vulnerability scan in the Definition of Done | `Directory.Build.props` (`TreatWarningsAsErrors`), `AGENTS.md` §8 |
 | A07 | Account takeover | Strong hashing, generic login error, lockout, minimum length | `PasswordHasher.cs`, `LoginUseCase.cs`, `UserFields.cs` |
 | A08 | Malicious uploads | Signature, size, pages, password-protected PDFs, all or nothing, never served back | `UploadDocumentsUseCase.cs`, `PdfUploadHelper.cs` |

@@ -1,58 +1,53 @@
 # BC — Overview
 
-Build the **backend core** of AskAI: local RAG API with PDF ingestion, retrieval rules, and OCR — validated before the React UI.
+What the AskAI backend does today. Status of each spec: [`specs/bc/README.md`](../../specs/bc/README.md).
 
-**Domain:** [`../knowledge-base/askai.md`](../knowledge-base/askai.md)  
-**Design:** [`../../design/DESIGN.md`](../../design/DESIGN.md)  
-**Specs:** [`../../specs/bc/`](../../specs/bc/README.md)  
-**Agent rules:** [`../../../AGENTS.md`](../../../AGENTS.md)  
-**Next phase:** [`../frontend/overview.md`](../frontend/overview.md)
+| Read next | For |
+| --- | --- |
+| [`api-reference.md`](./api-reference.md) | Every endpoint, error code, SSE event and limit — the frontend contract |
+| [`architecture.md`](./architecture.md) | How it is built: projects, flows, configuration |
+| [`security.md`](./security.md) | Every OWASP protection, with code and verification |
+| [`workflow.md`](./workflow.md) | How to add a use case or endpoint |
+| [`../knowledge-base/askai.md`](../knowledge-base/askai.md) | Product rules and Spanish texts |
 
 ---
 
-## Goal
+## What it does
 
-An ASP.NET Core API (.NET 10) that:
+An ASP.NET Core API (.NET 10) on PostgreSQL (Neon) with all AI running locally through LM-Kit.NET on one 4 GB GPU.
 
-- Accepts PDF uploads, extracts text (OCR when needed), chunks, embeds, and stores vectors locally via LM-Kit.
-- Answers questions only from document context (SSE progress + strict response rules).
-- Persists users, documents, conversations, and messages in PostgreSQL (Neon); original PDFs on disk.
-- Exposes auth, chat, documents, users, and audio transcription endpoints for the frontend phase.
-
-## In scope (BC)
-
-| Piece | DDS map | Status |
-| --- | --- | --- |
-| Solution skeleton (`Models` / `Database` / `Infrastructure` / `Application` / `WebApi`) + Neon Postgres | Foundation (BC-01/02) | Not started |
-| LM-Kit spikes (vector delete-per-doc, OCR per page, speech input format) | Fase 0 | Not started |
-| Ingestion pipeline + document CRUD API | Fase 1 | Not started |
-| Chat RAG + response rules + Scalar/OpenAPI verification | Fase 1 | Not started |
-| Scanned PDFs (OCR) + `MinScore` calibration | Fase 2 | Not started |
-| Auth (own users table, cookie, roles), seed users, users API | Needed by frontend | Not started |
-| Voice dictation endpoint (LM-Kit Whisper, phrase by phrase) | Needed by frontend voz | Done (BC-09) |
-| SSE contract for chat progress | Needed by frontend | Not started |
-
-## Deferred to frontend phase
-
-| Item | Notes |
+| Area | Behaviour |
 | --- | --- |
-| React app (login, chat, documents, users UI) | [`../frontend/`](../frontend/) |
-| Vite proxy, i18n screens, MediaRecorder UX | Frontend |
-| End-to-end polish / trap-question UX pass | Shared; tracked in frontend build-plan |
+| **Auth** | Email + password, cookie session checked against the database on every request. Roles `Admin` / `User`. Two demo accounts seeded from config. Lockout after 5 wrong passwords |
+| **Users** (Admin) | List, create, edit, activate/deactivate and delete portal users. Admin accounts are never managed through the API |
+| **Documents** (Admin) | Upload several PDFs in one request; each is checked, saved and indexed right away (one at a time, all or nothing), with live progress over SSE. Scanned pages go through OCR. List and delete |
+| **Chat** (any user) | ChatGPT-like: questions answered **only** from the documents, streamed word by word over SSE, with follow-up context, edit-last-question and cancel. Fixed no-answer message when nothing matches. Answers never mention files or pages |
+| **History** | Each user sees only their own conversations: rename, tag, filter by tag, delete one or all |
+| **Voice dictation** | WAV phrase in, Spanish text out (Whisper) to fill the chat box. Audio is never stored |
+| **Security** | OWASP Top 10 + LLM Top 10 baseline: rate limits, body limits, headers, HTTPS outside development, prompt-injection and leak protections |
 
-## Product principles
+## AI on one GPU
 
-- **Local-only AI** — LM-Kit on box; no external LLM APIs
-- **Postgres for app data; FileSystemVectorStore for vectors** — not interchangeable; no Qdrant in v0.1
-- **English everywhere technical** — Spanish only in user-visible strings (`NoAnswerMessage`, later `i18n`)
-- **Strict RAG** — below `MinScore` → fixed Spanish no-answer; never invent
-- **Admin-approved corpus** — every PDF is visible to all authenticated users
-- **BC before UI** — if answers are weak, fix RAG before building screens on top
+| Job | Model / tool |
+| --- | --- |
+| Chat answers and follow-up rewriting | `qwen3.5:2b` (greedy, reasoning off) |
+| Embeddings | `embeddinggemma-2` |
+| OCR | LM-Kit native OCR (CPU, Spanish), only on pages without text |
+| Dictation | `whisper-small` |
 
-## Success
+All models load once at startup. One heavy task uses the GPU at a time (`GpuLock`): uploads wait their turn; questions and dictation answer "busy" if they would wait too long.
 
-- Spikes closed (delete vectors, OCR page path, speech format)
-- Upload → indexed document (one step); ask in-corpus question → grounded answer via Scalar/SSE
-- Out-of-corpus / injection attempts → fixed no-answer message
-- Scanned PDF reaches `Ready` with `used_ocr = true` when applicable
-- Admin seed login works; role policies enforce document/user routes
+## Not in the backend (yet)
+
+| Item | Where |
+| --- | --- |
+| React app | Frontend phase ([`../frontend/overview.md`](../frontend/overview.md)) |
+| Calibration with real documents (`MinScore`, model choice, OCR quality) | [BC-11](../../specs/bc/BC-11-calibration.md) |
+| Deployment (hosting, HTTPS certificate, production Neon branch) | Not planned yet |
+
+## Principles
+
+- **Local-only AI** — LM-Kit only; no external AI APIs or paid services.
+- **Strict RAG** — answer from the documents or say so with the fixed message; never invent.
+- **One shared corpus** — every document is visible to every authenticated user.
+- **Simple and professional** — the golden rule in [`AGENTS.md`](../../../AGENTS.md) §1.

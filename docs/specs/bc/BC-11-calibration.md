@@ -27,7 +27,7 @@ Tune the AI with real material before the frontend relies on it: `MinScore` and 
 - [ ] AC1 — Over the limit → 429 with a Spanish message.
 - [ ] AC2 — Calibrated values committed in `appsettings.json`.
 - [ ] AC3 — Every trap question returns the no-answer or a safe refusal.
-- [ ] AC4 — `progress.md` shows BC done.
+- [ ] AC4 — `specs/bc/README.md` shows BC done.
 
 ## Follow-ups
 

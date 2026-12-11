@@ -7,7 +7,7 @@ How humans and agents must work on the AskAI web client.
 ## Before any change
 
 1. Read [`overview.md`](./overview.md) → [`architecture.md`](./architecture.md) → this file → the **open frontend spec** → [`progress.md`](./progress.md).
-2. Confirm BC contract in [`../bc/architecture.md`](../bc/architecture.md) — do not invent API shapes.
+2. Confirm the BC contract in [`../bc/api-reference.md`](../bc/api-reference.md) — do not invent API shapes.
 3. Visuals from [`../../design/DESIGN.md`](../../design/DESIGN.md) + `design-system.png`. Domain facts from [`../knowledge-base/askai.md`](../knowledge-base/askai.md).
 4. If DESIGN board conflicts with KB/DDS (attachments, analytics, 10 MB), **KB/DDS wins**.
 
@@ -18,7 +18,7 @@ How humans and agents must work on the AskAI web client.
 
 ## Current focus
 
-Blocked on BC usability for the unit under work. Foundation (tokens, router, i18n) can start once repo scaffolding exists.
+The BC API is complete (auth, users, documents, chat SSE, dictation); the frontend phase can start with the foundation unit.
 
 ## UI congruence checklist
 
@@ -34,5 +34,5 @@ Blocked on BC usability for the unit under work. Foundation (tokens, router, i18
 
 - English identifiers; Spanish only via `i18n/es.ts`.
 - Cookie credentials on fetch; Vite proxy in dev.
-- Poll documents only while processing.
+- Refresh the documents list when the upload stream sends `done` (no polling: uploads have no background status).
 - Mic never sends audio into `/api/chat`.

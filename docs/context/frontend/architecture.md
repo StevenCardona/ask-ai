@@ -1,6 +1,6 @@
 # Frontend — Architecture
 
-React client structure for AskAI. Backend contracts come from [`../bc/architecture.md`](../bc/architecture.md). Visual tokens from [`../../design/DESIGN.md`](../../design/DESIGN.md).
+React client structure for AskAI. The backend contract (endpoints, errors, SSE events, limits, UI rules) is [`../bc/api-reference.md`](../bc/api-reference.md) — read it before any API call. Visual tokens from [`../../design/DESIGN.md`](../../design/DESIGN.md).
 
 ---
 
@@ -70,11 +70,13 @@ Admin nav: Chat + Documentos (+ Usuarios). User nav: Chat only.
 
 ## Chat UX ↔ SSE
 
-1. User submits composer text (`MaxQuestionChars` enforced client-side too).
-2. Show progress labels from `i18n` mapped to `step` events.
-3. On `done`, append assistant message + “Respondido en X,X s” from `durationMs`.
-4. On `error` (e.g. `busy`), show recoverable message; do not fake an answer.
-5. Mic (phrase by phrase, BC-09): show “Escuchando…” with a level animation; capture with the Web Audio API; on a pause of ~0.7 s encode the phrase as WAV (mono 16 kHz) and `POST /api/audio/transcribe` (`audio` + `previousText` = composer text); append `text` to the composer; on `503 audio.busy` keep the audio and retry; user edits, then sends. HTTPS required except localhost.
+Contract: [`api-reference.md` §6.2](../bc/api-reference.md#62-chat--post-apichat).
+
+1. User submits composer text (1000-char limit enforced client-side too).
+2. Show progress labels from `i18n` mapped to `step` events; append `delta` text as it arrives.
+3. On `done`, **replace** the streamed text with `answer` + “Respondido en X,X s” from `durationMs`.
+4. On `error` (`chat.busy`, `chat.failed`), show its `message`; do not fake an answer. Cancel = abort the request.
+5. Mic (phrase by phrase, [`api-reference.md` §4.6](../bc/api-reference.md#46-voice-dictation)): show “Escuchando…” with a level animation; capture with the Web Audio API; on a pause of ~0.7 s encode the phrase as WAV (mono 16 kHz) and `POST /api/audio/transcribe` (`audio` + `previousText` = composer text); append `text` to the composer; on `503 audio.busy` keep the audio and retry; user edits, then sends. HTTPS required except localhost.
 
 **No attachments** in composer (ignore board paperclip).
 

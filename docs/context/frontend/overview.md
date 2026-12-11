@@ -4,7 +4,7 @@ Build the **AskAI React client**: dark-shell UI (board), cookie auth, chat with 
 
 **Domain:** [`../knowledge-base/askai.md`](../knowledge-base/askai.md)  
 **Design:** [`../../design/DESIGN.md`](../../design/DESIGN.md)  
-**BC API:** [`../bc/architecture.md`](../bc/architecture.md)  
+**BC API contract:** [`../bc/api-reference.md`](../bc/api-reference.md)  
 **Specs:** [`../../specs/frontend/`](../../specs/frontend/)
 
 ---
