@@ -20,9 +20,9 @@ Before opening a spec and before merging it, ask: *"Is there anything here nobod
 
 ## 2. What this repo is
 
-**AskAI**: a web app where an admin uploads PDFs and users ask questions that an AI answers **only** from those PDFs. AI runs locally with LM-Kit.NET. Backend: ASP.NET Core (.NET 10) + PostgreSQL on Neon. Frontend (later): React + Vite.
+**AskAI**: a web app where an admin uploads PDFs and users ask questions that an AI answers **only** from those PDFs. AI runs locally with LM-Kit.NET. Backend: ASP.NET Core (.NET 10) + PostgreSQL on Neon. Frontend: React + Vite + TypeScript in `web/`.
 
-Phases: **BC** (backend core) first, then **frontend**. The backend API is complete (auth, users, documents, chat over SSE, voice dictation, OWASP baseline); what it does today: [`docs/context/bc/overview.md`](docs/context/bc/overview.md). Status of every spec: [`docs/specs/bc/README.md`](docs/specs/bc/README.md) — the only place status is tracked.
+Phases: **BC** (backend core, done), then **frontend** (in progress). What the backend does today: [`docs/context/bc/overview.md`](docs/context/bc/overview.md). Status of every spec: [`docs/specs/bc/README.md`](docs/specs/bc/README.md) and [`docs/specs/frontend/README.md`](docs/specs/frontend/README.md) — the only places status is tracked.
 
 ---
 
@@ -33,7 +33,7 @@ Phases: **BC** (backend core) first, then **frontend**. The backend API is compl
 3. [`docs/context/bc/architecture.md`](docs/context/bc/architecture.md), [`workflow.md`](docs/context/bc/workflow.md) and [`security.md`](docs/context/bc/security.md) (OWASP: never weaken a protection listed there without the user's OK).
 4. The active spec and the status table in [`docs/specs/bc/README.md`](docs/specs/bc/README.md).
 
-Frontend work: same order with `docs/context/frontend/` + [`docs/design/DESIGN.md`](docs/design/DESIGN.md). The API contract (endpoints, errors, SSE events, limits, UI rules) is [`docs/context/bc/api-reference.md`](docs/context/bc/api-reference.md): never call an endpoint or read a field that is not there.
+Frontend work: same order with `docs/context/frontend/` (overview, architecture, workflow) + [`docs/design/DESIGN.md`](docs/design/DESIGN.md) + [`docs/specs/frontend/README.md`](docs/specs/frontend/README.md). The API contract (endpoints, errors, SSE events, limits, UI rules) is [`docs/context/bc/api-reference.md`](docs/context/bc/api-reference.md): never call an endpoint or read a field that is not there.
 
 ---
 
@@ -50,7 +50,8 @@ backend/                  .NET solution (AskAI.slnx, Directory.Build.props, .edi
   src/AskAI.WebApi          Controllers, Shared/Security (all security wiring), Program.cs,
                             appsettings.json, assistant.json (prompts, tone, assistant limits)
   tests/AskAI.Tests         Use cases + security rules (InMemory EF, fakes for the GPU services)
-web/                      React app (frontend phase)
+web/                      React app: src/<context>/ (auth, documents, chat, audio, users) + src/shared/,
+                            i18n/es.ts (all visible texts), index.css (DESIGN tokens)
 docs/context/             Why & how: knowledge base, bc/ (overview, architecture, api-reference,
                           security, workflow), frontend/
 docs/specs/               What to build — one spec = one branch; README = status
@@ -62,14 +63,14 @@ data/  logs/  /models/    Runtime only — never committed
 
 ## 5. Workflow — spec → branch → dev
 
-Branches: `main` (stable) ← `dev` (integration) ← `spec/bc-NN-<slug>` (one per spec).
+Branches: `main` (stable) ← `dev` (integration) ← `spec/<phase>-NN-<slug>` (one per spec).
 
-1. `git checkout dev` → `git checkout -b spec/bc-NN-<slug>`
+1. `git checkout dev` → `git checkout -b spec/<phase>-NN-<slug>`
 2. Spec status → `In progress`; present a short plan to the user.
 3. Implement the tasks in order; small commits (Conventional Commits, English).
 4. Verify the acceptance criteria; write a short *Close-out* in the spec.
-5. Spec → `Done` in the spec file and in `docs/specs/bc/README.md`; commit — all on the spec branch, so nothing is committed on `dev` after the merge.
-6. **Ask the user**, then `git checkout dev` → `git merge --no-ff spec/bc-NN-<slug>`.
+5. Spec → `Done` in the spec file and in the phase README (`docs/specs/<phase>/README.md`); commit — all on the spec branch, so nothing is committed on `dev` after the merge.
+6. **Ask the user**, then `git checkout dev` → `git merge --no-ff spec/<phase>-NN-<slug>`.
 7. Next spec starts again from `dev`.
 
 Rules:
@@ -118,6 +119,16 @@ AskAI.Application/
 - Prompts, tone, style, assistant messages and retrieval/generation limits live in `assistant.json` (hot reload). Never hard-code them.
 - Adding an endpoint, step by step: [`docs/context/bc/workflow.md`](docs/context/bc/workflow.md). Every API change also updates [`api-reference.md`](docs/context/bc/api-reference.md).
 
+### Frontend (summary)
+
+Details: [`docs/context/frontend/architecture.md`](docs/context/frontend/architecture.md).
+
+- Same pattern as the backend: `web/src/<context>/` (`auth`, `documents`, `chat`, `audio`, `users`) + `web/src/shared/` (`api`, `ui`, `layout`, `limits.ts`).
+- Flow: page → components → `<context>Api.ts` (fetch functions + React Query hooks) → `shared/api/apiClient.ts`. No state library, no component library, no axios.
+- Session = HttpOnly cookie + `GET /api/auth/me`; any `401` → `/login`. Nothing stored in `localStorage`.
+- SSE streams (`POST`) are read with the own reader in `shared/api/`; never `EventSource`.
+- Styles: Tailwind v4 with the DESIGN tokens in `index.css` `@theme`; no hex colours in components.
+
 ---
 
 ## 7. Conventions
@@ -132,7 +143,8 @@ AskAI.Application/
 - No external AI APIs — LM-Kit only.
 - Secrets only in `.env` (gitignored) or environment variables. Never in code, docs, logs or commits.
 - No paid or cloud services for AI or speech (no Web Speech API in the browser either).
-- Never commit `.env`, `data/`, `logs/`, `/models/`. Before committing, `git status` must show every new source file (a too-broad `.gitignore` rule once hid one).
+- **Frontend (TypeScript):** strict, no `any`; function components with named exports; braces always (ESLint `curly: all`) and the same naming rule as above; 2-space indentation, Prettier format; visible Spanish only in `web/src/i18n/es.ts`; never `dangerouslySetInnerHTML` — user and AI text is plain text; API limits only in `shared/limits.ts`. Lint warnings fail the build check.
+- Never commit `.env`, `data/`, `logs/`, `/models/`, `node_modules/`, `dist/`. Before committing, `git status` must show every new source file (a too-broad `.gitignore` rule once hid one).
 
 ---
 
@@ -143,7 +155,8 @@ AskAI.Application/
 - [ ] `dotnet build` with 0 warnings; `dotnet test` green; app runs
 - [ ] `dotnet list backend/AskAI.slnx package --vulnerable --include-transitive` reports no vulnerable packages
 - [ ] New endpoints follow [`security.md`](docs/context/bc/security.md) (authorization, rate limit if it uses the GPU, no user text unsanitized in logs)
-- [ ] Docs updated only where behavior changed (`api-reference.md` for any API change); spec status in `docs/specs/bc/README.md`
+- [ ] Frontend: `npm run build`, `npm run lint` (0 warnings) and `npm test` green; `npm audit` with no high/critical; checked in the browser against the running API; only endpoints and fields from `api-reference.md`; copy in `es.ts`; DESIGN tokens
+- [ ] Docs updated only where behavior changed (`api-reference.md` for any API change); spec status in the phase README
 - [ ] User approved the merge to `dev`
 
 ---
@@ -157,6 +170,14 @@ dotnet run --project backend/src/AskAI.WebApi        # opens Scalar (API docs) a
 dotnet ef migrations add <Name> -p backend/src/AskAI.Database -s backend/src/AskAI.WebApi
 dotnet ef database update      -p backend/src/AskAI.Database -s backend/src/AskAI.WebApi
 dotnet list backend/AskAI.slnx package --vulnerable --include-transitive
+
+# frontend (inside web/)
+npm install
+npm run dev        # http://localhost:5173 · proxies /api and /health to http://localhost:5146
+npm run build      # tsc -b && vite build
+npm run lint
+npm test
+npm audit
 ```
 
 Practical tips (Neon cold start, curl on Windows, running the API from scripts): [`docs/context/bc/workflow.md`](docs/context/bc/workflow.md#practical-tips).
