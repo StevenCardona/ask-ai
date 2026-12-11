@@ -42,8 +42,13 @@ All models load once at startup. One heavy task uses the GPU at a time (`GpuLock
 | Item | Where |
 | --- | --- |
 | React app | Frontend phase ([`../frontend/overview.md`](../frontend/overview.md)) |
-| Calibration with real documents (`MinScore`, model choice, OCR quality) | [BC-11](../../specs/bc/BC-11-calibration.md) |
+| Whisper model confirmation with real microphone recordings | Frontend phase (BC-11 decision) |
 | Deployment (hosting, HTTPS certificate, production Neon branch) | Not planned yet |
+
+## Known limits (measured in BC-11)
+
+- **Noisy scans** (photocopies, grey paper, specks) are read with word errors by the native OCR, so some of their answers are missed or incomplete. Clean scans and text PDFs are exact. A vision OCR model fixes it but needs a GPU with more than 4 GB.
+- **Follow-ups that drop the subject** ("¿Y para mi esposa?") are sometimes not understood; the assistant then says it found nothing — it does not invent.
 
 ## Principles
 

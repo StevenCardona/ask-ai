@@ -13,7 +13,7 @@ How the AskAI backend is built. Rules for agents: [`AGENTS.md`](../../../AGENTS.
 | Auth | Own `users` table (role `Admin` / `User`), PBKDF2-SHA256 hash (600k iterations), built-in cookie authentication |
 | AI | LM-Kit.NET 2026.12.1, free tier (no license key), CUDA 13 backend |
 | Models | Chat `qwen3.5:2b`, embeddings `embeddinggemma-2`, speech `whisper-small` — all on the 4 GB GPU; cached by LM-Kit outside the repo |
-| OCR | `LMKitOcr` (native, CPU, Spanish) for pages without a text layer |
+| OCR | `LMKitOcr` (native, CPU, Spanish) for pages without a text layer. Exact on clean scans; makes word errors on noisy ones (grey paper, specks). `VlmOcr` reads noisy scans exactly but does not fit the 4 GB GPU next to the other models (only the first page per run works) — revisit with a bigger GPU (BC-11) |
 | Vectors | LM-Kit `DocumentRag` on a `FileSystemVectorStore` → `data/vectors` (collection `documents`) |
 | PDF files | Disk → `data/uploads/{documentId}.pdf` |
 | Logs | Serilog (console + `logs/askai-<date>.log`) |
@@ -148,7 +148,7 @@ Delete order: vectors → file → row (safe to repeat).
 
 1. `POST /api/chat` `{ question, conversationId?, replaceLastQuestion? }` — validated before streaming (length, own conversation, something to replace).
 2. Inside one `GpuLock` turn: follow-up (the conversation has turns) → rewrite into a standalone question with the last `HistoryTurns` turns.
-3. Search `TopK` fragments ≥ `MinScore`; drop those more than `MaxScoreGap` below the best.
+3. Search `TopK` fragments ≥ `MinScore`; drop those more than `MaxScoreGap` below the best. Values were measured in BC-11: `MinScore` only filters clearly off-topic questions; questions on a covered topic whose data is missing score like real ones, so the strict prompt is what turns them into the no-answer message. More fragments do not help the 2B model (it gets confused), so the gap stays small.
 4. Nothing left → `NoAnswerMessage`, model not called.
 5. Otherwise system prompt (rules + `{Tone}` + `{Style}`) + history + **fragment text only** (never file names, pages or uploader) → answer streamed (`delta`); greedy, no reasoning, `MaxAnswerTokens`.
 6. Output guard (`AnswerGuard`): an answer mentioning a stored file name or repeating the system prompt becomes `NoAnswerMessage`.
