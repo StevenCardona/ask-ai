@@ -11,6 +11,14 @@ export const documentsApi = {
     return httpClient.delete<void>(`/documents/${documentId}`)
   },
 
+  /**
+   * URL of the original PDF, opened by the browser in a new tab (its viewer shows, downloads and prints it).
+   * A navigation, not an `httpClient` call: the session cookie goes with it because the app and the API share origin.
+   */
+  getDocumentFileUrl(documentId: string): string {
+    return `/api/documents/${documentId}/file`
+  },
+
   /** Sends the PDFs as `files` parts; the answer is the upload event stream (§6.1). */
   uploadDocuments(files: File[]): Promise<ByteStream> {
     const formData = new FormData()

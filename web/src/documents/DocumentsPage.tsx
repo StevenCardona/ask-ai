@@ -8,8 +8,9 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Spinner } from '@/shared/components/Spinner'
 import { useToast } from '@/shared/hooks/useToast'
-import { DocumentRow } from './components/DocumentsTable/DocumentRow'
-import { DocumentsTable } from './components/DocumentsTable/DocumentsTable'
+import { documentsApi } from './apis/documentsApi'
+import { DocumentList } from './components/DocumentList/DocumentList'
+import { DocumentListItem } from './components/DocumentList/DocumentListItem'
 import { UploadProgress } from './components/UploadProgress/UploadProgress'
 import { UploadProgressRow } from './components/UploadProgress/UploadProgressRow'
 import { SelectedFiles } from './components/UploadZone/SelectedFiles'
@@ -19,7 +20,10 @@ import { useDocuments } from './hooks/useDocuments'
 import { useDocumentUpload } from './hooks/useDocumentUpload'
 import type { DocumentItem } from './models/document'
 
-/** `/admin/documents` (smart): owns the data hooks and composes the dumb components. */
+/**
+ * `/admin/documents` (smart): owns the data hooks and composes the dumb components.
+ * Desktop: documents panel on the left, upload on the right. Phone: upload first, then the list.
+ */
 export function DocumentsPage() {
   const showToast = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -46,77 +50,85 @@ export function DocumentsPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-page-x py-8">
-      <PageHeader
-        title={es.documents.title}
-        subtitle={es.documents.subtitle}
-        actions={
-          <Button
-            icon={Plus}
-            disabled={upload.isUploading}
-            onClick={() => {
-              fileInputRef.current?.click()
-            }}
-          >
-            {es.documents.pickFiles}
-          </Button>
-        }
-      />
+    <div className="flex flex-1 flex-col lg:h-[calc(100dvh-var(--spacing-header-h))] lg:flex-row">
+      <aside className="order-2 border-t border-outline-subtle bg-surface/30 lg:order-1 lg:flex lg:w-96 lg:shrink-0 lg:flex-col lg:border-t-0 lg:border-r">
+        <DocumentList documentCount={documentsQuery.data?.length}>
+          {documentsQuery.isPending ? (
+            <div className="flex justify-center py-10">
+              <Spinner size={28} />
+            </div>
+          ) : documentsQuery.isError ? (
+            <div className="px-2">
+              <Alert>
+                {documentsQuery.error instanceof ApiError ? documentsQuery.error.detail : es.errors.generic}
+              </Alert>
+            </div>
+          ) : documentsQuery.data.length === 0 ? (
+            <p className="px-2 py-8 text-center text-caption text-on-surface-muted">{es.documents.empty}</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {documentsQuery.data.map((documentItem) => (
+                <DocumentListItem
+                  key={documentItem.id}
+                  documentItem={documentItem}
+                  fileUrl={documentsApi.getDocumentFileUrl(documentItem.id)}
+                  onDelete={() => {
+                    setDocumentToDelete(documentItem)
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </DocumentList>
+      </aside>
 
-      <section className="flex flex-col gap-4">
-        <UploadZone fileInputRef={fileInputRef} disabled={upload.isUploading} onFilesSelected={upload.addFiles} />
-        {upload.selectedFiles.length > 0 ? (
-          <SelectedFiles
-            files={upload.selectedFiles}
-            disabled={upload.isUploading}
-            onRemove={upload.removeFile}
-            onUpload={upload.startUpload}
-          />
-        ) : null}
-        {upload.ignoredFileNames.length > 0 ? (
-          <Alert tone="warning">{es.documents.ignoredFiles(upload.ignoredFileNames.join(', '))}</Alert>
-        ) : null}
-      </section>
-
-      {upload.uploadRows.length > 0 ? (
-        <UploadProgress
-          settledCount={upload.settledCount}
-          totalCount={upload.uploadRows.length}
-          isUploading={upload.isUploading}
-          onClose={upload.closeProgress}
-        >
-          {upload.uploadRows.map((row) => (
-            <UploadProgressRow key={row.fileName} row={row} />
-          ))}
-        </UploadProgress>
-      ) : null}
-
-      <section className="flex flex-col gap-4">
-        <h2 className="text-h3 text-on-background">{es.documents.listTitle}</h2>
-        {documentsQuery.isPending ? (
-          <div className="flex justify-center py-10">
-            <Spinner size={28} />
-          </div>
-        ) : documentsQuery.isError ? (
-          <Alert>{documentsQuery.error instanceof ApiError ? documentsQuery.error.detail : es.errors.generic}</Alert>
-        ) : documentsQuery.data.length === 0 ? (
-          <p className="rounded-lg border border-outline-subtle bg-surface/40 p-8 text-center text-caption text-on-surface-muted">
-            {es.documents.empty}
-          </p>
-        ) : (
-          <DocumentsTable>
-            {documentsQuery.data.map((documentItem) => (
-              <DocumentRow
-                key={documentItem.id}
-                documentItem={documentItem}
-                onDelete={() => {
-                  setDocumentToDelete(documentItem)
+      <div className="order-1 min-w-0 flex-1 lg:order-2 lg:overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-page-x py-8">
+          <PageHeader
+            title={es.documents.title}
+            subtitle={es.documents.subtitle}
+            actions={
+              <Button
+                icon={Plus}
+                disabled={upload.isUploading}
+                onClick={() => {
+                  fileInputRef.current?.click()
                 }}
+              >
+                {es.documents.pickFiles}
+              </Button>
+            }
+          />
+
+          <section className="flex flex-col gap-4">
+            <UploadZone fileInputRef={fileInputRef} disabled={upload.isUploading} onFilesSelected={upload.addFiles} />
+            {upload.selectedFiles.length > 0 ? (
+              <SelectedFiles
+                files={upload.selectedFiles}
+                disabled={upload.isUploading}
+                onRemove={upload.removeFile}
+                onUpload={upload.startUpload}
               />
-            ))}
-          </DocumentsTable>
-        )}
-      </section>
+            ) : null}
+            {upload.ignoredFileNames.length > 0 ? (
+              <Alert tone="warning">{es.documents.ignoredFiles(upload.ignoredFileNames.join(', '))}</Alert>
+            ) : null}
+          </section>
+
+          {upload.uploadRows.length > 0 ? (
+            <UploadProgress
+              settledCount={upload.settledCount}
+              totalCount={upload.uploadRows.length}
+              isUploading={upload.isUploading}
+              onClose={upload.closeProgress}
+            >
+              {upload.uploadRows.map((row) => (
+                <UploadProgressRow key={row.fileName} row={row} />
+              ))}
+            </UploadProgress>
+          ) : null}
+        </div>
+      </div>
 
       <ConfirmDialog
         open={documentToDelete !== null}
