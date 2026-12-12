@@ -17,8 +17,6 @@ export const es = {
     emailLabel: 'Correo',
     emailPlaceholder: 'tu@correo.com',
     passwordLabel: 'Contraseña',
-    showPassword: 'Mostrar contraseña',
-    hidePassword: 'Ocultar contraseña',
     submit: 'Iniciar sesión',
     missingFields: 'Escribe tu correo y tu contraseña.',
   },
@@ -79,6 +77,8 @@ export const es = {
   },
   common: {
     close: 'Cerrar',
+    showPassword: 'Mostrar contraseña',
+    hidePassword: 'Ocultar contraseña',
     cancel: 'Cancelar',
     loading: 'Cargando…',
   },

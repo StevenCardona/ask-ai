@@ -1,21 +1,19 @@
+import type { ByteStream } from './httpClient'
 export interface ServerSentEvent {
   name: string
   data: unknown
 }
 
 /**
- * Reads a `text/event-stream` body (api-reference §6) and calls `onEvent` for every `event:` / `data:` block.
+ * Reads a `text/event-stream` body (api-reference §6, from `httpClient.stream`) and calls `onEvent` for every
+ * `event:` / `data:` block.
  * `data` is parsed as JSON. Resolves when the server closes the stream.
  */
 export async function readServerSentEvents(
-  response: Response,
+  body: ByteStream,
   onEvent: (serverSentEvent: ServerSentEvent) => void,
 ): Promise<void> {
-  if (response.body === null) {
-    return
-  }
-
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   let eventName = 'message'
   let dataLines: string[] = []

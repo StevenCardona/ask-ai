@@ -1,126 +1,134 @@
 import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { es } from '@/i18n/es'
-import { ApiError } from '@/shared/api/apiClient'
-import { Button } from '@/shared/ui/Button'
-import { useToast } from '@/shared/ui/useToast'
-import { DocumentsTable } from './DocumentsTable'
-import { useUploadDocuments, type UploadEvent } from './documentsApi'
-import { UploadProgress } from './UploadProgress'
-import { applyUploadEvent, createUploadRows, type UploadFileRow } from './uploadRows'
-import { UploadZone } from './UploadZone'
+import { ApiError } from '@/shared/api/apiError'
+import { Alert } from '@/shared/components/Alert'
+import { Button } from '@/shared/components/Button'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Spinner } from '@/shared/components/Spinner'
+import { useToast } from '@/shared/hooks/useToast'
+import { DocumentRow } from './components/DocumentsTable/DocumentRow'
+import { DocumentsTable } from './components/DocumentsTable/DocumentsTable'
+import { UploadProgress } from './components/UploadProgress/UploadProgress'
+import { UploadProgressRow } from './components/UploadProgress/UploadProgressRow'
+import { SelectedFiles } from './components/UploadZone/SelectedFiles'
+import { UploadZone } from './components/UploadZone/UploadZone'
+import { useDeleteDocument } from './hooks/useDeleteDocument'
+import { useDocuments } from './hooks/useDocuments'
+import { useDocumentUpload } from './hooks/useDocumentUpload'
+import type { DocumentItem } from './models/document'
 
-function isPdf(file: File): boolean {
-  return file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf'
-}
-
+/** `/admin/documents` (smart): owns the data hooks and composes the dumb components. */
 export function DocumentsPage() {
   const showToast = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
-  const [ignoredMessage, setIgnoredMessage] = useState<string | null>(null)
-  const [uploadRows, setUploadRows] = useState<UploadFileRow[]>([])
+  const upload = useDocumentUpload()
+  const documentsQuery = useDocuments()
+  const deleteMutation = useDeleteDocument()
+  const [documentToDelete, setDocumentToDelete] = useState<DocumentItem | null>(null)
 
-  const uploadMutation = useUploadDocuments((uploadEvent: UploadEvent) => {
-    if (uploadEvent.name === 'done') {
-      showToast({ tone: uploadEvent.data.failed.length === 0 ? 'success' : 'error', message: uploadEvent.data.message })
+  function confirmDelete() {
+    if (documentToDelete === null) {
       return
     }
-    setUploadRows((currentRows) => applyUploadEvent(currentRows, uploadEvent))
-  })
-  const isUploading = uploadMutation.isPending
-
-  // Closing or reloading the tab during an upload asks first; the API keeps processing either way.
-  useEffect(() => {
-    if (!isUploading) {
-      return
-    }
-    const warnBeforeUnload = (beforeUnloadEvent: BeforeUnloadEvent) => {
-      beforeUnloadEvent.preventDefault()
-    }
-    window.addEventListener('beforeunload', warnBeforeUnload)
-    return () => {
-      window.removeEventListener('beforeunload', warnBeforeUnload)
-    }
-  }, [isUploading])
-
-  function addFiles(files: File[]) {
-    const pdfFiles = files.filter(isPdf)
-    const ignoredFiles = files.filter((file) => !isPdf(file))
-    setIgnoredMessage(
-      ignoredFiles.length > 0 ? es.documents.ignoredFiles(ignoredFiles.map((file) => file.name).join(', ')) : null,
-    )
-    setSelectedFiles((currentFiles) => {
-      const newFiles = pdfFiles.filter(
-        (pdfFile) => !currentFiles.some((currentFile) => currentFile.name === pdfFile.name),
-      )
-      return [...currentFiles, ...newFiles]
-    })
-  }
-
-  function startUpload() {
-    const filesToUpload = selectedFiles
-    setUploadRows(createUploadRows(filesToUpload))
-    setSelectedFiles([])
-    setIgnoredMessage(null)
-    uploadMutation.mutate(filesToUpload, {
-      onError: (uploadError) => {
-        // ApiError = refused before the stream started (400, 413, 429…): nothing was processed, keep the selection.
-        // Anything else broke the stream halfway: keep the rows that already arrived.
-        if (uploadError instanceof ApiError) {
-          setUploadRows([])
-          setSelectedFiles(filesToUpload)
-        }
-        showToast({ tone: 'error', message: uploadError instanceof ApiError ? uploadError.detail : es.errors.network })
+    deleteMutation.mutate(documentToDelete.id, {
+      onSuccess: () => {
+        showToast({ tone: 'success', message: es.documents.deleted })
+      },
+      onError: (deleteError) => {
+        showToast({ tone: 'error', message: deleteError instanceof ApiError ? deleteError.detail : es.errors.generic })
+      },
+      onSettled: () => {
+        setDocumentToDelete(null)
       },
     })
   }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-page-x py-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-h2 text-on-background">{es.documents.title}</h1>
-          <p className="mt-1 text-caption text-on-surface-muted">{es.documents.subtitle}</p>
-        </div>
-        <Button
-          icon={Plus}
-          disabled={isUploading}
-          onClick={() => {
-            fileInputRef.current?.click()
-          }}
-        >
-          {es.documents.pickFiles}
-        </Button>
-      </header>
-
-      <UploadZone
-        selectedFiles={selectedFiles}
-        fileInputRef={fileInputRef}
-        disabled={isUploading}
-        onAddFiles={addFiles}
-        onRemoveFile={(fileName) => {
-          setSelectedFiles((currentFiles) => currentFiles.filter((file) => file.name !== fileName))
-        }}
-        onUpload={startUpload}
+      <PageHeader
+        title={es.documents.title}
+        subtitle={es.documents.subtitle}
+        actions={
+          <Button
+            icon={Plus}
+            disabled={upload.isUploading}
+            onClick={() => {
+              fileInputRef.current?.click()
+            }}
+          >
+            {es.documents.pickFiles}
+          </Button>
+        }
       />
-      {ignoredMessage ? (
-        <p role="alert" className="-mt-4 text-caption text-warning">
-          {ignoredMessage}
-        </p>
-      ) : null}
 
-      {uploadRows.length > 0 ? (
+      <section className="flex flex-col gap-4">
+        <UploadZone fileInputRef={fileInputRef} disabled={upload.isUploading} onFilesSelected={upload.addFiles} />
+        {upload.selectedFiles.length > 0 ? (
+          <SelectedFiles
+            files={upload.selectedFiles}
+            disabled={upload.isUploading}
+            onRemove={upload.removeFile}
+            onUpload={upload.startUpload}
+          />
+        ) : null}
+        {upload.ignoredFileNames.length > 0 ? (
+          <Alert tone="warning">{es.documents.ignoredFiles(upload.ignoredFileNames.join(', '))}</Alert>
+        ) : null}
+      </section>
+
+      {upload.uploadRows.length > 0 ? (
         <UploadProgress
-          rows={uploadRows}
-          isUploading={isUploading}
-          onClose={() => {
-            setUploadRows([])
-          }}
-        />
+          settledCount={upload.settledCount}
+          totalCount={upload.uploadRows.length}
+          isUploading={upload.isUploading}
+          onClose={upload.closeProgress}
+        >
+          {upload.uploadRows.map((row) => (
+            <UploadProgressRow key={row.fileName} row={row} />
+          ))}
+        </UploadProgress>
       ) : null}
 
-      <DocumentsTable />
+      <section className="flex flex-col gap-4">
+        <h2 className="text-h3 text-on-background">{es.documents.listTitle}</h2>
+        {documentsQuery.isPending ? (
+          <div className="flex justify-center py-10">
+            <Spinner size={28} />
+          </div>
+        ) : documentsQuery.isError ? (
+          <Alert>{documentsQuery.error instanceof ApiError ? documentsQuery.error.detail : es.errors.generic}</Alert>
+        ) : documentsQuery.data.length === 0 ? (
+          <p className="rounded-lg border border-outline-subtle bg-surface/40 p-8 text-center text-caption text-on-surface-muted">
+            {es.documents.empty}
+          </p>
+        ) : (
+          <DocumentsTable>
+            {documentsQuery.data.map((documentItem) => (
+              <DocumentRow
+                key={documentItem.id}
+                documentItem={documentItem}
+                onDelete={() => {
+                  setDocumentToDelete(documentItem)
+                }}
+              />
+            ))}
+          </DocumentsTable>
+        )}
+      </section>
+
+      <ConfirmDialog
+        open={documentToDelete !== null}
+        title={es.documents.deleteTitle}
+        message={documentToDelete ? es.documents.deleteMessage(documentToDelete.fileName) : ''}
+        confirmLabel={es.documents.deleteConfirm}
+        loading={deleteMutation.isPending}
+        onConfirm={confirmDelete}
+        onCancel={() => {
+          setDocumentToDelete(null)
+        }}
+      />
     </div>
   )
 }
