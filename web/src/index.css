@@ -112,6 +112,12 @@
     @apply outline-2 outline-offset-2 outline-accent;
   }
 
+  /* Edge adds its own show-password eye; the app has its own button. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+
   dialog::backdrop {
     background: rgb(15 23 42 / 0.7);
   }

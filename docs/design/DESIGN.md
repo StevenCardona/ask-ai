@@ -122,7 +122,7 @@ UI copy language: Spanish (`es`). Code/routes: English.
 ## Layout & Spacing
 
 - Base unit **4px**. Page padding ~24px desktop.
-- **Header:** ~64px, logo left, navigation (active item = primary tint), user menu right.
+- **Header:** ~64px. Left: logo with name, then the navigation (Admin only; active item = primary tint). Right: user block = avatar with initials, name, small role below, logout button.
 - **Chat sidebar:** ~280px on `surface`: “Nuevo chat”, tag filter, conversation list (active = primary tint), item menu.
 - **Chat column:** max-width ~720px centered in workspace.
 - **Documents:** full-width table under page title + upload zone.
@@ -205,7 +205,7 @@ e.g. “Documento subido correctamente” — success icon, auto-dismiss.
 
 ### Navigation
 
-Header: Chat, Documentos (Admin), Usuarios (Admin). User sees only Chat.  
+Header navigation (Admin only): Chat, Documentos, Usuarios. A User has only the chat, so no navigation is shown.
 Board items Historial / Perfil become the chat sidebar and the header user menu. Analytics / Settings / “¿Necesitas más ayuda?”: **do not ship** in v0.1.
 
 ---
@@ -214,7 +214,7 @@ Board items Historial / Perfil become the chat sidebar and the header user menu.
 
 | Screen | Must show |
 | --- | --- |
-| Login | Email, password, primary submit; dark shell; brand AskAI |
+| Login | Split screen: left robot + tagline (hidden on mobile), right form (logo, email, password with show/hide, primary submit, error box) |
 | Chat | Header + history sidebar + thread or empty robot state + composer (text, mic, send) + SSE steps |
 | Documents | Header + title “Gestión de Documentos”, upload zone, live upload list, documents table |
 | Users | Header + simple admin list/create/edit/deactivate/delete (utilitarian; match tokens) |

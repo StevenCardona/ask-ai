@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { LoginPage } from '@/auth/LoginPage'
+import { RequireAdmin, RequireSession } from '@/auth/RouteGuards'
 import { es } from '@/i18n/es'
 import { AppLayout } from '@/shared/layout/AppLayout'
 import { PlaceholderPage } from '@/shared/layout/PlaceholderPage'
@@ -12,21 +14,25 @@ const UiPreviewPage = import.meta.env.DEV
 export function App() {
   return (
     <Routes>
-      <Route path="/login" element={<PlaceholderPage title={es.pages.login} />} />
-      <Route element={<AppLayout />}>
-        <Route path="/chat" element={<PlaceholderPage title={es.pages.chat} />} />
-        <Route path="/admin/documents" element={<PlaceholderPage title={es.pages.documents} />} />
-        <Route path="/admin/users" element={<PlaceholderPage title={es.pages.users} />} />
-        {UiPreviewPage ? (
-          <Route
-            path="/dev/ui"
-            element={
-              <Suspense>
-                <UiPreviewPage />
-              </Suspense>
-            }
-          />
-        ) : null}
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireSession />}>
+        <Route element={<AppLayout />}>
+          <Route path="/chat" element={<PlaceholderPage title={es.pages.chat} />} />
+          <Route element={<RequireAdmin />}>
+            <Route path="/admin/documents" element={<PlaceholderPage title={es.pages.documents} />} />
+            <Route path="/admin/users" element={<PlaceholderPage title={es.pages.users} />} />
+          </Route>
+          {UiPreviewPage ? (
+            <Route
+              path="/dev/ui"
+              element={
+                <Suspense>
+                  <UiPreviewPage />
+                </Suspense>
+              }
+            />
+          ) : null}
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/chat" replace />} />
     </Routes>

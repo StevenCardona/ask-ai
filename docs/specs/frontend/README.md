@@ -5,7 +5,7 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | # | Spec | Status | Outcome |
 | --- | --- | --- | --- |
 | 01 | [Foundation](./FE-01-foundation.md) | Done | `web/` runs: Vite + React + TS, Tailwind tokens, proxy to the API, API client, base UI components, header layout |
-| 02 | [Login & session](./FE-02-login-and-session.md) | Draft | `/login`, session on boot, guards and navigation by role, logout, 401 → login |
+| 02 | [Login & session](./FE-02-login-and-session.md) | Done | `/login`, session on boot, guards and navigation by role, logout, 401 → login |
 | 03 | [Documents (Admin)](./FE-03-documents.md) | Draft | Upload several PDFs with live progress, documents table, delete |
 | 04 | [Chat — conversation](./FE-04-chat-conversation.md) | Draft | ChatGPT-like thread: streamed answers with progress steps, cancel, edit last question |
 | 05 | [Chat — history sidebar](./FE-05-chat-history.md) | Draft | Own conversations on the left: open, rename, tags and filter, delete |
