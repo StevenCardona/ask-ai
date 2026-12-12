@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getInitials } from './initials'
+import { getInitials } from '@/shared/utils/initials'
 
 describe('getInitials', () => {
   it('uses the first letter of the first and last words', () => {

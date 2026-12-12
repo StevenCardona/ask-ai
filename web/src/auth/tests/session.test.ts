@@ -1,7 +1,9 @@
 import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
-import { ApiError } from '@/shared/api/apiClient'
-import { clearSessionOnUnauthorized, currentUserQueryKey, type SessionUser } from './authApi'
+import { ApiError } from '@/shared/api/apiError'
+import { currentUserQueryKey } from '../hooks/authQueryKeys'
+import type { SessionUser } from '../models/session'
+import { clearSessionOnUnauthorized } from '../utils/session'
 
 const adminUser: SessionUser = { id: '1', fullName: 'Admin Demo', email: 'admin@askai.dev', role: 'Admin' }
 

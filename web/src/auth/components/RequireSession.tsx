@@ -1,8 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { Spinner } from '@/shared/ui/Spinner'
-import { useCurrentUser } from './authApi'
+import { Spinner } from '@/shared/components/Spinner'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 
-/** Lets through only logged-in people; others go to `/login`, which brings them back here after logging in. */
+/** Route guard (smart by nature): only logged-in people pass; others go to `/login`, which brings them back. */
 export function RequireSession() {
   const location = useLocation()
   const currentUserQuery = useCurrentUser()
@@ -17,17 +17,6 @@ export function RequireSession() {
 
   if (!currentUserQuery.data) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  }
-
-  return <Outlet />
-}
-
-/** Admin-only routes; a User is sent to the chat (the API answers 403 anyway). */
-export function RequireAdmin() {
-  const currentUserQuery = useCurrentUser()
-
-  if (currentUserQuery.data?.role !== 'Admin') {
-    return <Navigate to="/chat" replace />
   }
 
   return <Outlet />

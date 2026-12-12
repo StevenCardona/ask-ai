@@ -1,4 +1,5 @@
 using AskAI.Application.Documents.UseCases.DeleteDocument;
+using AskAI.Application.Documents.UseCases.GetDocumentFile;
 using AskAI.Application.Documents.UseCases.GetDocuments;
 using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.WebApi.Shared;
@@ -8,15 +9,17 @@ using AskAI.WebApi.Shared.Sse;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Net.Http.Headers;
 
 namespace AskAI.WebApi.Documents;
 
-/// <summary>Document management (upload and index, list, delete). Admin only.</summary>
+/// <summary>Document management (upload and index, list, open, delete). Admin only.</summary>
 [Route("api/documents")]
 [Authorize(Policy = CookieAuth.AdminPolicy)]
 public sealed class DocumentsController(
     UploadDocumentsUseCase uploadDocumentsUseCase,
     GetDocumentsUseCase getDocumentsUseCase,
+    GetDocumentFileUseCase getDocumentFileUseCase,
     DeleteDocumentUseCase deleteDocumentUseCase) : ApiController
 {
     /// <summary>
@@ -71,6 +74,23 @@ public sealed class DocumentsController(
     {
         var documentsResult = await getDocumentsUseCase.ExecuteAsync(cancellationToken);
         return FromResult(documentsResult);
+    }
+
+    /// <summary>Returns the original PDF to open in a browser tab (inline, with its file name).</summary>
+    [HttpGet("{id:guid}/file")]
+    [Produces("application/pdf")]
+    public async Task<IActionResult> GetDocumentFile(Guid id, CancellationToken cancellationToken)
+    {
+        var fileResult = await getDocumentFileUseCase.ExecuteAsync(id, cancellationToken);
+        if (!fileResult.IsSuccess)
+        {
+            return ErrorResult(fileResult.Error!);
+        }
+
+        var contentDisposition = new ContentDispositionHeaderValue("inline");
+        contentDisposition.SetHttpFileName(fileResult.Value.FileName);
+        Response.Headers.ContentDisposition = contentDisposition.ToString();
+        return PhysicalFile(fileResult.Value.FilePath, "application/pdf", enableRangeProcessing: true);
     }
 
     /// <summary>Deletes a document; from then on the assistant can no longer use it.</summary>

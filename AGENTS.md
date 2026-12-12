@@ -50,7 +50,7 @@ backend/                  .NET solution (AskAI.slnx, Directory.Build.props, .edi
   src/AskAI.WebApi          Controllers, Shared/Security (all security wiring), Program.cs,
                             appsettings.json, assistant.json (prompts, tone, assistant limits)
   tests/AskAI.Tests         Use cases + security rules (InMemory EF, fakes for the GPU services)
-web/                      React app: src/<context>/ (auth, documents, chat, audio, users) + src/shared/,
+web/                      React app: src/<module>/ (auth, documents, chat, audio, users) + src/shared/ + src/app/,
                             i18n/es.ts (all visible texts), index.css (DESIGN tokens)
 docs/context/             Why & how: knowledge base, bc/ (overview, architecture, api-reference,
                           security, workflow), frontend/
@@ -123,10 +123,12 @@ AskAI.Application/
 
 Details: [`docs/context/frontend/architecture.md`](docs/context/frontend/architecture.md).
 
-- Same pattern as the backend: `web/src/<context>/` (`auth`, `documents`, `chat`, `audio`, `users`) + `web/src/shared/` (`api`, `ui`, `layout`, `limits.ts`).
-- Flow: page → components → `<context>Api.ts` (fetch functions + React Query hooks) → `shared/api/apiClient.ts`. No state library, no component library, no axios.
+- Same pattern as the backend: `web/src/<module>/` (`auth`, `documents`, `chat`, `audio`, `users`) + `web/src/shared/` + `web/src/app/` (routes, query client, layout).
+- **Every module has the same layers:** `<Module>Page.tsx` (route, smart) · `apis/` (only endpoints) · `hooks/` (one React Query hook per file + page logic hooks) · `models/` (types) · `components/` (dumb; a folder per component with subcomponents) · `utils/` (pure) · `tests/`.
+- **Smart/Dumb + composition:** pages call hooks and compose dumb components (props in, events out, `children` for rows and slots). Flow: page → hooks → apis → `shared/api/httpClient`.
+- HTTP only through `httpClient` (axios: `get/post/put/patch/delete<T>` return the data, `stream()` for SSE); every error is an `ApiError`. No state library, no component library.
 - Session = HttpOnly cookie + `GET /api/auth/me`; any `401` → `/login`. Nothing stored in `localStorage`.
-- SSE streams (`POST`) are read with the own reader in `shared/api/`; never `EventSource`.
+- SSE streams (`POST`) come from `httpClient.stream` and are read with `shared/api/readServerSentEvents`; never `EventSource`.
 - Styles: Tailwind v4 with the DESIGN tokens in `index.css` `@theme`; no hex colours in components.
 
 ---
@@ -143,7 +145,7 @@ Details: [`docs/context/frontend/architecture.md`](docs/context/frontend/archite
 - No external AI APIs — LM-Kit only.
 - Secrets only in `.env` (gitignored) or environment variables. Never in code, docs, logs or commits.
 - No paid or cloud services for AI or speech (no Web Speech API in the browser either).
-- **Frontend (TypeScript):** strict, no `any`; function components with named exports; braces always (oxlint `curly: all`) and the same naming rule as above; 2-space indentation, Prettier format; visible Spanish only in `web/src/i18n/es.ts`; never `dangerouslySetInnerHTML` — user and AI text is plain text; API limits only in `shared/limits.ts`. Lint warnings fail the build check.
+- **Frontend (TypeScript):** strict, no `any`; function components with named exports; braces always (oxlint `curly: all`) and the same naming rule as above; 2-space indentation, Prettier format; visible Spanish only in `web/src/i18n/es.ts`; never `dangerouslySetInnerHTML` — user and AI text is plain text; API limits only in `shared/constants/limits.ts`; `@/` imports across modules, relative inside a module. Lint warnings fail the build check.
 - Never commit `.env`, `data/`, `logs/`, `/models/`, `node_modules/`, `dist/`. Before committing, `git status` must show every new source file (a too-broad `.gitignore` rule once hid one).
 
 ---

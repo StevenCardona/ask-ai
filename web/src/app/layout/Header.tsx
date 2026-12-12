@@ -1,8 +1,8 @@
 import { FileText, MessageSquare, Users, type LucideIcon } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
-import { useCurrentUser } from '@/auth/authApi'
+import type { SessionUser } from '@/auth/models/session'
 import { es } from '@/i18n/es'
-import { Logo } from '@/shared/ui/Logo'
+import { Logo } from '@/shared/components/Logo'
 import { UserMenu } from './UserMenu'
 
 interface NavigationItem {
@@ -17,18 +17,21 @@ const adminNavigation: NavigationItem[] = [
   { path: '/admin/users', label: es.nav.users, icon: Users },
 ]
 
-/** Logo, navigation (Admin only: a User has only the chat) and the user block. */
-export function Header() {
-  const currentUserQuery = useCurrentUser()
-  const currentUser = currentUserQuery.data
+interface HeaderProps {
+  user: SessionUser
+  isLoggingOut: boolean
+  onLogout: () => void
+}
 
+/** Logo, navigation (Admin only: a User has only the chat) and the user block. */
+export function Header({ user, isLoggingOut, onLogout }: HeaderProps) {
   return (
     <header className="flex h-header-h shrink-0 items-center gap-4 border-b border-outline-subtle bg-background px-page-x">
       <Link to="/chat" className="shrink-0 rounded-md">
         <Logo height={36} />
       </Link>
 
-      {currentUser?.role === 'Admin' ? (
+      {user.role === 'Admin' ? (
         <nav aria-label={es.nav.label} className="ml-2 flex items-center gap-1 sm:ml-6">
           {adminNavigation.map((navigationItem) => (
             <NavLink
@@ -46,11 +49,9 @@ export function Header() {
         </nav>
       ) : null}
 
-      {currentUser ? (
-        <div className="ml-auto">
-          <UserMenu user={currentUser} />
-        </div>
-      ) : null}
+      <div className="ml-auto">
+        <UserMenu user={user} isLoggingOut={isLoggingOut} onLogout={onLogout} />
+      </div>
     </header>
   )
 }

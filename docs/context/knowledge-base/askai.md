@@ -159,7 +159,7 @@ La board muestra **clip / adjunto** en el input del chat. En v0.1 **no hay adjun
 | --- | --- | --- |
 | `/login` | Público | Correo y contraseña → redirige a `/chat` |
 | `/chat` | Admin, User | Historial, input texto, micrófono, enviar, progreso SSE |
-| `/admin/documents` | Admin | Subida de varios PDFs con avance en vivo + tabla (nombre, páginas, tamaño, OCR, fecha, eliminar) |
+| `/admin/documents` | Admin | Lista de documentos a la izquierda (nombre, tamaño, páginas, fecha, ver en pestaña nueva, eliminar) + subida de varios PDFs con avance en vivo |
 | `/admin/users` | Admin (opcional) | Crear y desactivar usuarios |
 
 Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo Chat.

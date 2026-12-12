@@ -1,10 +1,12 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { LoginPage } from '@/auth/LoginPage'
-import { RequireAdmin, RequireSession } from '@/auth/RouteGuards'
+import { RequireAdmin } from '@/auth/components/RequireAdmin'
+import { RequireSession } from '@/auth/components/RequireSession'
+import { DocumentsPage } from '@/documents/DocumentsPage'
 import { es } from '@/i18n/es'
-import { AppLayout } from '@/shared/layout/AppLayout'
-import { PlaceholderPage } from '@/shared/layout/PlaceholderPage'
+import { AppLayout } from './layout/AppLayout'
+import { PlaceholderPage } from './layout/PlaceholderPage'
 
 // Development only: the import is removed from the production build.
 const UiPreviewPage = import.meta.env.DEV
@@ -19,7 +21,7 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route path="/chat" element={<PlaceholderPage title={es.pages.chat} />} />
           <Route element={<RequireAdmin />}>
-            <Route path="/admin/documents" element={<PlaceholderPage title={es.pages.documents} />} />
+            <Route path="/admin/documents" element={<DocumentsPage />} />
             <Route path="/admin/users" element={<PlaceholderPage title={es.pages.users} />} />
           </Route>
           {UiPreviewPage ? (

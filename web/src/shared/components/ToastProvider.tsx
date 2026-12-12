@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
 import { es } from '@/i18n/es'
-import { ToastContext, type ToastInput } from './useToast'
+import { ToastContext, type ToastInput } from '@/shared/hooks/useToast'
 
 interface ToastItem extends ToastInput {
   id: number

@@ -1,13 +1,16 @@
 import { LogOut } from 'lucide-react'
-import type { SessionUser } from '@/auth/authApi'
-import { useLogout } from '@/auth/authApi'
+import type { SessionUser } from '@/auth/models/session'
 import { es } from '@/i18n/es'
-import { getInitials } from './initials'
+import { getInitials } from '@/shared/utils/initials'
+
+interface UserMenuProps {
+  user: SessionUser
+  isLoggingOut: boolean
+  onLogout: () => void
+}
 
 /** Right side of the header: initials avatar, name, small role and the logout button. */
-export function UserMenu({ user }: { user: SessionUser }) {
-  const logoutMutation = useLogout()
-
+export function UserMenu({ user, isLoggingOut, onLogout }: UserMenuProps) {
   return (
     <div className="flex items-center gap-3">
       <span
@@ -22,10 +25,8 @@ export function UserMenu({ user }: { user: SessionUser }) {
       </div>
       <button
         type="button"
-        onClick={() => {
-          logoutMutation.mutate()
-        }}
-        disabled={logoutMutation.isPending}
+        onClick={onLogout}
+        disabled={isLoggingOut}
         aria-label={es.session.logout}
         title={es.session.logout}
         className="ml-1 flex size-9 cursor-pointer items-center justify-center rounded-md text-on-surface-muted transition-colors hover:bg-surface hover:text-error disabled:opacity-50"

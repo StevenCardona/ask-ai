@@ -176,11 +176,10 @@ Used in the live upload list (documents have no stored status: upload = index).
 | En proceso… (`started`) | Muted pill + spinner |
 | Se reintentará (`willRetry`) | Warning pill |
 | Error (`failed`) | Error pill |
-| OCR (table) | Muted pill |
 
-### Table (documents)
+### Documents page (two columns)
 
-Columns: name, size, pages, OCR flag, date, row menu (eliminar). No polling: the list is refreshed when an upload finishes.
+Left panel (~384px, own scroll, `surface` tint): “Tus documentos (N)”, one item per PDF: PDF tile, name, size · pages · date, **Ver** (opens the PDF in a new tab) and **Eliminar**. Right: page title, upload zone, selected files and live progress. Phone: upload first, list below. No OCR flag. No polling: the list is refreshed when an upload finishes.
 
 ### Upload zone
 
@@ -216,7 +215,7 @@ Board items Historial / Perfil become the chat sidebar and the header user menu.
 | --- | --- |
 | Login | Split screen: left robot + tagline (hidden on mobile), right form (logo, email, password with show/hide, primary submit, error box) |
 | Chat | Header + history sidebar + thread or empty robot state + composer (text, mic, send) + SSE steps |
-| Documents | Header + title “Gestión de Documentos”, upload zone, live upload list, documents table |
+| Documents | Header + left documents panel (Ver / Eliminar) + right: title “Gestión de Documentos”, upload zone, live upload list |
 | Users | Header + simple admin list/create/edit/deactivate/delete (utilitarian; match tokens) |
 
 ---
