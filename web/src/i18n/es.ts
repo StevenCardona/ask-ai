@@ -10,8 +10,26 @@ export const es = {
     documents: 'Documentos',
     users: 'Usuarios',
   },
+  login: {
+    title: 'Iniciar sesión',
+    subtitle: 'Ingresa con tu correo y contraseña.',
+    heroText: 'Pregunta lo que necesites sobre los documentos cargados en el sistema.',
+    emailLabel: 'Correo',
+    emailPlaceholder: 'tu@correo.com',
+    passwordLabel: 'Contraseña',
+    showPassword: 'Mostrar contraseña',
+    hidePassword: 'Ocultar contraseña',
+    submit: 'Iniciar sesión',
+    missingFields: 'Escribe tu correo y tu contraseña.',
+  },
+  session: {
+    logout: 'Cerrar sesión',
+    roles: {
+      Admin: 'Administrador',
+      User: 'Usuario',
+    },
+  },
   pages: {
-    login: 'Iniciar sesión',
     chat: 'Chat',
     documents: 'Gestión de Documentos',
     users: 'Usuarios',
