@@ -31,7 +31,7 @@ How the React client is built. The backend contract (endpoints, errors, SSE even
 | Usuarios | `/admin/users` | Admin |
 
 - Post-login default: `/chat`. Unknown path → `/chat`.
-- **Header** (every page except login): logo, navigation by role (Admin: Chat · Documentos · Usuarios; User: Chat), user menu with name, role and Cerrar sesión.
+- **Header** (every page except login): logo with name, navigation for Admin (Chat · Documentos · Usuarios; a User has no navigation), and on the right the user block (initials avatar, name, small role, logout button).
 - **Chat page:** left **sidebar with the conversation history** (new chat, list, tags filter) + thread + composer. Drawer on small screens.
 - Admin pages: page title + content full width under the header.
 
