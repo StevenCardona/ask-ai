@@ -8,7 +8,7 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | 02 | [Login & session](./FE-02-login-and-session.md) | Done | `/login`, session on boot, guards and navigation by role, logout, 401 → login |
 | 03 | [Documents (Admin)](./FE-03-documents.md) | Done | Upload several PDFs with live progress, documents panel, open in a new tab, delete; axios client and layered modules |
 | 04 | [Chat — conversation](./FE-04-chat-conversation.md) | Done | ChatGPT-like thread: streamed answers with progress steps, stop, retry, edit last question |
-| 05 | [Chat — history sidebar](./FE-05-chat-history.md) | In progress | Own conversations on the left: open, rename, tags and filter, delete |
+| 05 | [Chat — history sidebar](./FE-05-chat-history.md) | Done | Own conversations on the left: open, rename, tags and filter, delete |
 | 06 | [Voice dictation](./FE-06-voice-dictation.md) | Draft | Microphone fills the text box phrase by phrase |
 | 07 | [Users (Admin)](./FE-07-users.md) | Draft | List, create, edit, activate/deactivate and delete portal users |
 | 08 | [Final pass](./FE-08-final-pass.md) | Draft | Responsive, empty/error states, accessibility basics, joint check with the backend |

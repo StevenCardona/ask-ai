@@ -32,7 +32,7 @@ How the React client is built. The backend contract (endpoints, errors, SSE even
 
 - Post-login default: `/chat`. Unknown path → `/chat`.
 - **Header** (every page except login): logo with name, navigation for Admin (Chat · Documentos · Usuarios; a User has no navigation), and on the right the user block (initials avatar, name, small role, logout button).
-- **Chat page:** left **sidebar with the conversation history** (new chat, list, tags filter) + thread + composer. Drawer on small screens.
+- **Chat page:** left **sidebar with the conversation history** (new chat, tag filter, list with edit name + tags and delete, delete all) + thread + composer. Drawer on small screens. The tag filter works on the full list on the client (same rule as `?tag=`).
 - Admin pages: page title + content full width under the header.
 
 ---
@@ -57,7 +57,7 @@ web/
     shared/                  Used by 2+ modules; never imports a module
       api/                   httpClient (axios), apiError (ApiError), readServerSentEvents
       components/            Button, TextField, PasswordField, Badge, Alert, Spinner, ProgressBar, LoadingDots,
-                             Logo, PageHeader, ConfirmDialog, ToastProvider
+                             Logo, PageHeader, Dialog (+ ConfirmDialog on top of it), ToastProvider
       hooks/                 useToast
       constants/limits.ts    API limits (each with its backend config key)
       utils/                 format (sizes, dates), initials

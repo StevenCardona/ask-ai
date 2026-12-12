@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/fe-05-chat-history` |
 | Depends on | FE-04 |
 
@@ -56,19 +56,37 @@ Phone: sidebar hidden; a "Chats" button opens it as a drawer.
 
 ## Tasks
 
-- [ ] 1. API, hooks, tag utils + tests.
-- [ ] 2. `Dialog` shell; `ConfirmDialog` on top of it.
-- [ ] 3. Sidebar components, edit dialog, `useConversationSidebar`; `ChatPage` layout with the drawer.
-- [ ] 4. Verify in the browser against the API; docs; Close-out.
+- [x] 1. API, hooks, tag utils + tests.
+- [x] 2. `Dialog` shell; `ConfirmDialog` on top of it.
+- [x] 3. Sidebar components, edit dialog, `useConversationSidebar`; `ChatPage` layout with the drawer.
+- [x] 4. Verify in the browser against the API; docs; Close-out.
 
 ## Acceptance criteria
 
-- [ ] AC1 — A new question adds its conversation at the top; clicking an item opens it; "Nuevo chat" goes to an empty `/chat`.
-- [ ] AC2 — Name and tags persist after reload; tag rules match the API; filtering by tag shows only matching conversations.
-- [ ] AC3 — Delete one / delete all ask first and update the list; deleting the open chat goes to `/chat`; another user never sees them.
-- [ ] AC4 — On a phone-width screen the sidebar opens and closes as a drawer.
-- [ ] AC5 — build, lint, tests, audit green; copy only in `es.ts`; titles and tags as plain text.
+- [x] AC1 — A new question adds its conversation at the top; clicking an item opens it; "Nuevo chat" goes to an empty `/chat`.
+- [x] AC2 — Name and tags persist after reload; tag rules match the API; filtering by tag shows only matching conversations.
+- [x] AC3 — Delete one / delete all ask first and update the list; deleting the open chat goes to `/chat`; another user never sees them.
+- [x] AC4 — On a phone-width screen the sidebar opens and closes as a drawer.
+- [x] AC5 — build, lint, tests, audit green; copy only in `es.ts`; titles and tags as plain text.
 
 ## Follow-ups
 
 ## Close-out
+
+2026-12-11 — Done.
+
+Evidence (API on 5146 + Vite on 5173, real GPU; Edge headless over DevTools with a **temporary portal user** created through the admin API and deleted at the end, so "delete all" never touched real chats; 17/17 PASS):
+
+- AC1 — New user sees "Aún no tienes chats."; the first answer adds "¿Cuál es el horario de trabajo?" to the sidebar, highlighted as the open chat; "Nuevo chat" opens an empty `/chat`; a second chat appears on top; clicking an item opens it.
+- AC2 — Edit dialog: name "Horario FE-05", tags `rrhh`, `Jornada`, ` RRHH ` → chips `rrhh`, `Jornada` (repeat ignoring case dropped, like the API); "Chat actualizado."; after reload the item shows "Horario FE-05 · rrhh · Jornada"; the "Jornada" chip shows only that chat and "Todas" shows both again.
+- AC3 — Delete asked "¿Eliminar «…» y todos sus mensajes?", removed the open chat and went to `/chat`; "Borrar todos los chats" emptied the history and went to `/chat`. Isolation: the demo User's list did not contain the test chat and its messages answered `404`.
+- AC4 — At 390 px the sidebar is hidden; "Chats" opens it as a drawer (with close button and backdrop); opening a chat closes it.
+- AC5 — `npm run build` 0 errors, lint 0 findings, `npm test` 41/41 (+ `conversationTags`), `npm audit` 0 vulnerabilities, Prettier clean; titles and tags rendered as text.
+
+Deviations:
+
+- The drawer state is derived from "the chat it was opened for" instead of closing it in an effect (oxlint `set-state-in-effect`).
+- On desktop the item reserves room for the edit / delete icons only on hover or focus, so titles are not cut early (CSS only, not re-run in the browser).
+- The user's API was not running at the time; a local API was started on 5146 for the check and stopped afterwards.
+
+Simplicity check: no new packages; `Dialog` shell shared (ConfirmDialog composes it; the users screen will reuse it); no menu component (two icon buttons, like the documents panel).
