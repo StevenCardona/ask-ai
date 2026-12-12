@@ -70,7 +70,7 @@ web/
                              documentsQueryKeys.ts
       models/                document.ts, upload.ts — types only
       components/            UploadZone/ (UploadZone, SelectedFiles, SelectedFileChip), UploadProgress/ (…Row),
-                             DocumentsTable/ (DocumentsTable, DocumentRow)
+                             DocumentList/ (DocumentList, DocumentListItem)
       utils/                 uploadRows.ts, fileSelection.ts — pure functions
       tests/                 uploadRows.test.ts, fileSelection.test.ts
 ```
@@ -91,7 +91,7 @@ Smart by nature (documented exceptions): route guards (`RequireSession`, `Requir
 
 **Flow:** `Page` → `hooks/` → `apis/` → `shared/api/httpClient` → `/api/...`.
 
-**Composition:** containers take `children` instead of data lists: the page composes `<DocumentsTable>{rows.map(… <DocumentRow/>)}</DocumentsTable>` and `<UploadProgress>{… <UploadProgressRow/>}</UploadProgress>`; `PageHeader` takes an `actions` slot; `PasswordField` wraps `TextField`.
+**Composition:** containers take `children` instead of data lists: the page composes `<DocumentList>{documents.map(… <DocumentListItem/>)}</DocumentList>` and `<UploadProgress>{… <UploadProgressRow/>}</UploadProgress>`; `PageHeader` takes an `actions` slot; `PasswordField` wraps `TextField`.
 
 **Imports:** `@/…` for `shared/`, `app/`, `i18n/` and other modules; relative (`./`, `../`) inside a module.
 
@@ -135,4 +135,4 @@ Contract: [`api-reference.md` §6.1](../bc/api-reference.md#61-upload--post-apid
 
 - Drop zone: several PDFs, 50 MB in total, checked before sending → `POST /api/documents`.
 - Live list per file from the events (`started` → spinner, `uploaded` → Procesado, `failed` → error + `message`, `willRetry`), overall progress bar = finished files / selected files; `done` → summary toast + refetch. No polling: documents have no background status.
-- Delete → confirm → `DELETE /api/documents/{id}`. OCR badge from `usedOcr`.
+- Left panel with the documents: **Ver** opens `GET /api/documents/{id}/file` in a new tab (browser viewer: view, download, print); **Eliminar** → confirm → `DELETE /api/documents/{id}`. No OCR flag.

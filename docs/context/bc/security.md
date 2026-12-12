@@ -87,7 +87,7 @@ All the HTTP-level wiring (limits, cookie auth, rate limits, CORS, error handlin
 ## A05 — Security misconfiguration
 
 **What the code does.**
-- Headers on every response (`SecurityHeaders.cs`): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (the API only returns JSON/SSE, so the browser may run or embed nothing). The Scalar page (Development only) keeps its own scripts.
+- Headers on every response (`SecurityHeaders.cs`): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (the API returns JSON/SSE, and for Admins the original PDFs, opened top-level in a tab; the browser may run or embed nothing). `GET /api/documents/{id}/file` takes the file path only from the document id in the database, never from the request. The Scalar page (Development only) keeps its own scripts.
 - No `Server` header (`AddServerHeader = false`).
 - Errors are ProblemDetails without stack traces or exception messages.
 - CORS is closed unless `Cors:AllowedOrigins` lists the frontend origin; in development the Vite proxy makes the frontend same-origin, so the list stays empty.

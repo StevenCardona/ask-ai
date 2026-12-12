@@ -140,6 +140,7 @@ Also: after **5 wrong passwords in a row** the account is locked for **15 minute
 | DELETE | `/api/users/{id}` | **Admin** | 204 |
 | POST | `/api/documents` | **Admin** | 200 SSE |
 | GET | `/api/documents` | **Admin** | 200 list |
+| GET | `/api/documents/{id}/file` | **Admin** | 200 PDF |
 | DELETE | `/api/documents/{id}` | **Admin** | 204 |
 | POST | `/api/chat` | any | 200 SSE |
 | GET | `/api/conversations?tag=` | any | 200 list |
@@ -211,7 +212,9 @@ Errors: `400 user.invalid_*`, `409 user.email_taken`.
 200 → [{"id":"9b10c787-…","fileName":"politica-vacaciones.pdf","pageCount":1,"sizeBytes":2184,"usedOcr":false,"createdAt":"2026-12-11T00:17:00.912307Z"}]
 ```
 
-`usedOcr` is true when at least one page was a scanned image (show the OCR badge).
+`usedOcr` is true when at least one page was a scanned image (the app does not show it).
+
+**`GET /api/documents/{id}/file`** → `200 application/pdf` with `Content-Disposition: inline; filename="…"` (the original name) and range support. Open it as a **navigation in a new tab** (`<a href target="_blank">`), not with `httpClient`: the browser's PDF viewer shows, downloads and prints it, and the session cookie goes with it (same origin). Errors: `404 document.not_found` (unknown id or file missing on disk), `401`, `403`.
 
 **`DELETE /api/documents/{id}`** → `204`. From then on the assistant can no longer use it. Errors: `404 document.not_found`.
 
