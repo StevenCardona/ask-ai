@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatFileSize } from '@/shared/utils/format'
+import { formatDate, formatDuration, formatFileSize } from '@/shared/utils/format'
 
 describe('formatFileSize', () => {
   it('shows kilobytes under 1 MB', () => {
@@ -18,5 +18,12 @@ describe('formatFileSize', () => {
 describe('formatDate', () => {
   it('shows day, short month and year in Spanish', () => {
     expect(formatDate('2026-12-11T15:00:00Z')).toMatch(/^11 dic 2026$/)
+  })
+})
+
+describe('formatDuration', () => {
+  it('shows seconds with one decimal and a comma', () => {
+    expect(formatDuration(1834)).toBe('1,8')
+    expect(formatDuration(947)).toBe('0,9')
   })
 })

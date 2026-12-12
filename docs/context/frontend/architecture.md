@@ -126,7 +126,7 @@ Contract: [`api-reference.md` §6.2](../bc/api-reference.md#62-chat--post-apicha
 1. Composer text (≤ 1000 chars) → `POST /api/chat`; show "Enviando consulta…" at once.
 2. While waiting: **logo + 3 animated dots** with the label of the last `status` step (KB §5). Append `delta` text as it arrives.
 3. On `done`, **replace** the streamed text with `answer`, show "Respondido en X,X s" from `durationMs`, keep `conversationId` (URL `/chat/:conversationId`) and refresh the history.
-4. On `error` (`chat.busy`, `chat.failed`), show its `message`; never fake an answer. Cancel = abort the request (nothing saved). Edit the last question → `replaceLastQuestion: true`.
+4. On `error` (`chat.busy`, `chat.failed`), show its `message` with "Reintentar"; never fake an answer. Stop = abort the request (nothing saved). Edit the last question → `replaceLastQuestion: true` (the old pair is hidden meanwhile and comes back if it fails or is stopped). The exchange being answered lives only in `useChatConversation`; the React Query cache holds only what the API saved.
 5. Mic ([`api-reference.md` §4.6](../bc/api-reference.md#46-voice-dictation)): "Escuchando…" + level animation; Web Audio capture; on a pause of ~0.7 s encode the phrase as WAV (mono 16 kHz) and `POST /api/audio/transcribe` (`audio` + `previousText`); append `text` to the composer; on `503 audio.busy` keep the clip and retry. HTTPS required except on localhost.
 
 ## Documents UX ↔ SSE

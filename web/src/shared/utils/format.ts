@@ -21,3 +21,10 @@ export function formatDate(isoDate: string): string {
   }
   return `${findPart('day')} ${findPart('month')} ${findPart('year')}`
 }
+
+const secondsFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** 1834 ms → "1,8" (seconds with one decimal, Spanish comma). */
+export function formatDuration(durationMs: number): string {
+  return secondsFormatter.format(durationMs / 1000)
+}
