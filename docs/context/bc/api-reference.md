@@ -306,7 +306,7 @@ If any of these values changes in the backend configuration, change the frontend
 
 ## 6. Server-Sent Events
 
-Both streams are `POST` requests, so the browser `EventSource` cannot be used: read them with `fetch` + a stream reader (the app has its own, `web/src/shared/api/readServerSentEvents.ts`). Each event is:
+Both streams are `POST` requests, so the browser `EventSource` cannot be used: read them as a stream (the app uses `httpClient.stream` — axios with the `fetch` adapter — and its own reader `web/src/shared/api/readServerSentEvents.ts`). Each event is:
 
 ```text
 event: <name>
