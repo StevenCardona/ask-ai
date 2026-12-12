@@ -31,6 +31,19 @@ export interface RequestOptions {
 
 /** Calls the API with the session cookie. Resolves with the JSON body (or `undefined` for empty responses). */
 export async function request<TResponse>(path: string, options: RequestOptions = {}): Promise<TResponse> {
+  const response = await requestStream(path, options)
+  const text = await response.text()
+  if (text.length === 0) {
+    return undefined as TResponse
+  }
+  return JSON.parse(text) as TResponse
+}
+
+/**
+ * Same as `request` but resolves with the successful `Response` itself, for Server-Sent Events streams
+ * (read it with `readServerSentEvents`). Errors before the stream starts throw `ApiError`.
+ */
+export async function requestStream(path: string, options: RequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = {}
   let body: BodyInit | undefined
 
@@ -61,11 +74,7 @@ export async function request<TResponse>(path: string, options: RequestOptions =
     throw await toApiError(response)
   }
 
-  const text = await response.text()
-  if (text.length === 0) {
-    return undefined as TResponse
-  }
-  return JSON.parse(text) as TResponse
+  return response
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
