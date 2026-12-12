@@ -1,6 +1,7 @@
 using System.Text;
 using AskAI.Application.Documents.UseCases.CleanUpIncompleteUploads;
 using AskAI.Application.Documents.UseCases.DeleteDocument;
+using AskAI.Application.Documents.UseCases.GetDocumentFile;
 using AskAI.Application.Documents.UseCases.GetDocuments;
 using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.Application.Shared.Models;
@@ -156,6 +157,34 @@ public sealed class DocumentsUseCasesTests : IDisposable
         var documentsResult = await new GetDocumentsUseCase(_dbContext).ExecuteAsync(CancellationToken.None);
 
         Assert.Equal(["reciente.pdf", "antiguo.pdf"], documentsResult.Value.Select(document => document.FileName));
+    }
+
+    [Fact]
+    public async Task GetDocumentFile_returns_the_stored_path_and_the_original_name()
+    {
+        await UploadAsync([], ("política vacaciones.pdf", PdfBytes("politica")));
+        var documentId = _dbContext.Documents.Single().Id;
+
+        var fileResult = await new GetDocumentFileUseCase(_dbContext, _documentFileStorage).ExecuteAsync(documentId, CancellationToken.None);
+
+        Assert.True(fileResult.IsSuccess);
+        Assert.Equal(_documentFileStorage.GetFilePath(documentId), fileResult.Value.FilePath);
+        Assert.Equal("política vacaciones.pdf", fileResult.Value.FileName);
+    }
+
+    [Fact]
+    public async Task GetDocumentFile_answers_not_found_for_an_unknown_document_or_a_missing_file()
+    {
+        await UploadAsync([], ("politica.pdf", PdfBytes("politica")));
+        var documentId = _dbContext.Documents.Single().Id;
+        var getDocumentFileUseCase = new GetDocumentFileUseCase(_dbContext, _documentFileStorage);
+
+        var unknownResult = await getDocumentFileUseCase.ExecuteAsync(Guid.NewGuid(), CancellationToken.None);
+        _documentFileStorage.Delete(documentId);
+        var missingFileResult = await getDocumentFileUseCase.ExecuteAsync(documentId, CancellationToken.None);
+
+        Assert.Equal("document.not_found", unknownResult.Error!.Code);
+        Assert.Equal("document.not_found", missingFileResult.Error!.Code);
     }
 
     [Fact]

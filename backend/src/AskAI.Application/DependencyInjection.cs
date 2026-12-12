@@ -9,6 +9,7 @@ using AskAI.Application.Chat.UseCases.GetConversations;
 using AskAI.Application.Chat.UseCases.UpdateConversation;
 using AskAI.Application.Documents.UseCases.CleanUpIncompleteUploads;
 using AskAI.Application.Documents.UseCases.DeleteDocument;
+using AskAI.Application.Documents.UseCases.GetDocumentFile;
 using AskAI.Application.Documents.UseCases.GetDocuments;
 using AskAI.Application.Documents.UseCases.UploadDocuments;
 using AskAI.Application.Users.UseCases.CreateUser;
@@ -39,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<UploadDocumentsUseCase>();
         services.AddScoped<CleanUpIncompleteUploadsUseCase>();
         services.AddScoped<GetDocumentsUseCase>();
+        services.AddScoped<GetDocumentFileUseCase>();
         services.AddScoped<DeleteDocumentUseCase>();
 
         // Chat
