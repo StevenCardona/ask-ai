@@ -15,7 +15,7 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | 09 | [Voice dictation](./BC-09-audio-transcription.md) | Done | Whisper phrase by phrase → text box |
 | 10 | [Documentation & simplification](./BC-10-documentation-and-simplification.md) | Done | API reference for the frontend, docs and agent instructions match the code, small simplifications |
 | 11 | [Calibration with realistic documents](./BC-11-calibration.md) | Done | Retrieval values from measured scores, trap questions safe, Neon retries |
-| 12 | [The assistant reasons](./BC-12-assistant-reasoning.md) | In progress | Facts only from the documents, but it reasons, calculates and guides with them |
+| 12 | [The assistant reasons](./BC-12-assistant-reasoning.md) | Done | Facts only from the documents, but it reasons with them; `qwen3.5:4b`; dates and math still weak (62 %) |
 
 Track:
 

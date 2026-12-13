@@ -17,7 +17,7 @@ Backend specifics. General process (branches, Definition of Done, golden rule) l
 ## Practical tips
 
 - Run the API with `dotnet run --project backend/src/AskAI.WebApi` (opens Scalar). For scripts use `--no-launch-profile` with `ASPNETCORE_ENVIRONMENT=Development` and `ASPNETCORE_URLS=http://localhost:5146`.
-- **Neon cold start:** the first connection after a pause can fail with "Host desconocido" / a transient error and stop the API at startup. Run it again.
+- **Neon cold start:** the first connection after a pause fails with "Host desconocido"; the API retries (BC-11) and starts once Neon wakes up. The errors in the log during those seconds are expected.
 - **Windows + curl:** send JSON with accents from a UTF-8 file (`--data-binary @body.json`); inline arguments get re-encoded.
 - The API running locks the build output: stop it before `dotnet build`.
 - Login is limited to 5 attempts per minute per IP — test scripts that log in often will hit `429`.
