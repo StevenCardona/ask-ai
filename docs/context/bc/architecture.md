@@ -12,7 +12,7 @@ How the AskAI backend is built. Rules for agents: [`AGENTS.md`](../../../AGENTS.
 | Database | PostgreSQL on **Neon**, EF Core (Npgsql), snake_case names (`EFCore.NamingConventions`) |
 | Auth | Own `users` table (role `Admin` / `User`), PBKDF2-SHA256 hash (600k iterations), built-in cookie authentication |
 | AI | LM-Kit.NET 2026.12.1, free tier (no license key), CUDA 13 backend |
-| Models | Chat `qwen3.5:2b`, embeddings `embeddinggemma-2`, speech `whisper-small` — all on the 4 GB GPU; cached by LM-Kit outside the repo |
+| Models | Chat `qwen3.5:4b` (part on the GPU, part on the CPU), embeddings `embeddinggemma-2`, speech `whisper-small` — on the 4 GB GPU; cached by LM-Kit outside the repo |
 | OCR | `LMKitOcr` (native, CPU, Spanish) for pages without a text layer. Exact on clean scans; makes word errors on noisy ones (grey paper, specks). `VlmOcr` reads noisy scans exactly but does not fit the 4 GB GPU next to the other models (only the first page per run works) — revisit with a bigger GPU (BC-11) |
 | Vectors | LM-Kit `DocumentRag` on a `FileSystemVectorStore` → `data/vectors` (collection `documents`) |
 | PDF files | Disk → `data/uploads/{documentId}.pdf` |
@@ -110,8 +110,8 @@ Settings classes live next to their main user (the rule: the project and folder 
 | `ConnectionStrings:Database` | — | `.env` | Neon connection string (secret) |
 | `Seed:Admin`, `Seed:User` | `SeedUser` | `.env` → `Database/Users/UserSeeder.cs` | Demo accounts (secret) |
 | `Paths` | — | `appsettings.json` → `Program.cs` | `Uploads`, `Vectors` folders |
-| `Ai` | `AiSettings` | `Infrastructure/Shared/Ai/` | Model ids (chat, embeddings, speech) |
-| `Assistant` | `AssistantSettings` | `assistant.json` → `Infrastructure/Chat/` | Prompts, tone, style, messages, `MaxQuestionChars`, `HistoryTurns`, `BusyTimeoutSeconds`, `ShowSources`, `Retrieval` (`TopK`, `MinScore`, `MaxScoreGap`), `Generation` (token limits) |
+| `Ai` | `AiSettings` | `Infrastructure/Shared/Ai/` | Model ids (chat, embeddings, speech); `ChatModelGpuLayers` (chat layers on the GPU, empty = all) |
+| `Assistant` | `AssistantSettings` | `assistant.json` → `Infrastructure/Chat/` | Prompts, tone, style, `TimeZone` (for `{Today}`), messages, `MaxQuestionChars`, `HistoryTurns`, `BusyTimeoutSeconds`, `ShowSources`, `Retrieval` (`TopK`, `MinScore`, `MaxScoreGap`), `Generation` (token limits) |
 | `Upload` | `UploadSettings` | `Application/Documents/UseCases/UploadDocuments/` | `MaxSizeMb` (batch), `MaxPagesPerDocument` |
 | `Audio` | `AudioSettings` | `Application/Audio/UseCases/TranscribeAudio/` | `MaxSeconds`, `MaxSizeMb`, `MaxPreviousTextChars`, `BusyTimeoutSeconds` |
 | `Security` | `SecuritySettings` | `Application/Shared/Models/` | `MinPasswordLength`, `LockoutFailedAttempts`, `LockoutMinutes` |
@@ -150,7 +150,7 @@ Delete order: vectors → file → row (safe to repeat).
 2. Inside one `GpuLock` turn: follow-up (the conversation has turns) → rewrite into a standalone question with the last `HistoryTurns` turns.
 3. Search `TopK` fragments ≥ `MinScore`; drop those more than `MaxScoreGap` below the best. Values were measured in BC-11: `MinScore` only filters clearly off-topic questions; questions on a covered topic whose data is missing score like real ones, so the strict prompt is what turns them into the no-answer message. More fragments do not help the 2B model (it gets confused), so the gap stays small.
 4. Nothing left → `NoAnswerMessage`, model not called.
-5. Otherwise system prompt (rules + `{Tone}` + `{Style}`) + history + **fragment text only** (never file names, pages or uploader) → answer streamed (`delta`); greedy, no reasoning, `MaxAnswerTokens`.
+5. Otherwise system prompt (rules + `{Today}` + `{Tone}` + `{Style}`) + history + **fragment text only** (never file names, pages or uploader) → answer streamed (`delta`); greedy, no reasoning, `MaxAnswerTokens`. The rules (BC-12): facts only from the context, but the model applies them to the person's case — calculates, counts dates from today, combines and concludes. Context window = 4,096 prompt tokens + `MaxAnswerTokens`.
 6. Output guard (`AnswerGuard`): an answer mentioning a stored file name or repeating the system prompt becomes `NoAnswerMessage`.
 7. Save question + answer in one `SaveChanges` (`duration_ms`, `top_score`, `sources_json`); editing replaces the last pair. Client abort → nothing saved. `done` carries the final answer; `sources` only if `ShowSources`.
 

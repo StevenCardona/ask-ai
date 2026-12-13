@@ -40,6 +40,7 @@ Frontend work: same order with `docs/context/frontend/` (overview, architecture,
 ## 4. Repo map
 
 ```text
+README.md                 Project overview (backend/ and web/ have their own README)
 AGENTS.md  CLAUDE.md      Agent instructions (CLAUDE.md imports this file)
 .env.example              Config template (real .env is gitignored)
 backend/                  .NET solution (AskAI.slnx, Directory.Build.props, .editorconfig)
@@ -53,7 +54,7 @@ backend/                  .NET solution (AskAI.slnx, Directory.Build.props, .edi
 web/                      React app: src/<module>/ (auth, documents, chat, audio, users) + src/shared/ + src/app/,
                             i18n/es.ts (all visible texts), index.css (DESIGN tokens)
 docs/context/             Why & how: knowledge base, bc/ (overview, architecture, api-reference,
-                          security, workflow), frontend/
+                          security, workflow), frontend/, future/ (ideas not planned yet)
 docs/specs/               What to build — one spec = one branch; README = status
 docs/design/              Visual system
 data/  logs/  /models/    Runtime only — never committed
@@ -75,7 +76,7 @@ Branches: `main` (stable) ← `dev` (integration) ← `spec/<phase>-NN-<slug>` (
 
 Rules:
 
-- One spec at a time. Only what the spec says; extra ideas go to the spec's *Follow-ups*.
+- One spec at a time. Only what the spec says; extra ideas go to the spec's *Follow-ups*, and those worth keeping for later to [`docs/context/future/`](docs/context/future/README.md).
 - Spec wrong or unclear → stop, agree the change with the user, update the spec, continue.
 - Merge, push, merge to `main` or rewrite history → only with explicit user approval.
 - Commits: `feat(users): add get users use case`, `chore(backend): scaffold solution`, `docs(specs): close BC-01`.

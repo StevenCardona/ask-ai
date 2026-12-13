@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using AskAI.Infrastructure.Shared.Ai;
@@ -9,11 +10,20 @@ using Microsoft.Extensions.Options;
 namespace AskAI.Infrastructure.Chat;
 
 /// <summary>
-/// Chat model calls with greedy decoding and reasoning off (fast and repeatable). Every prompt comes from
+/// Chat model calls with greedy decoding and reasoning off (fast and repeatable; the model's own reasoning was measured
+/// in BC-12: too slow and it rarely finishes on this GPU). Every prompt comes from
 /// <see cref="AssistantSettings"/> (assistant.json); this class only fills the templates.
 /// </summary>
 public sealed partial class ChatEngine(AiModels aiModels, IOptionsMonitor<AssistantSettings> assistantSettings) : IChatEngine
 {
+    /// <summary>
+    /// Room for the prompt (rules, history, TopK fragments and a 1,000-character question). The context window is this
+    /// plus the completion limit (LM-Kit's default window of 2,048 tokens is too small for a full prompt plus a longer answer).
+    /// </summary>
+    private const int PromptTokenAllowance = 4096;
+
+    private static readonly CultureInfo SpanishCulture = CultureInfo.GetCultureInfo("es-CO");
+
     public async Task<string> RewriteQuestionAsync(string question, IReadOnlyList<ChatTurn> history, CancellationToken cancellationToken)
     {
         var settings = assistantSettings.CurrentValue;
@@ -44,7 +54,8 @@ public sealed partial class ChatEngine(AiModels aiModels, IOptionsMonitor<Assist
         var systemPrompt = settings.SystemPrompt
             .Replace("{Tone}", settings.Tone)
             .Replace("{Style}", settings.Style)
-            .Replace("{NoAnswerMessage}", settings.NoAnswerMessage);
+            .Replace("{NoAnswerMessage}", settings.NoAnswerMessage)
+            .Replace("{Today}", FormatToday(settings.TimeZone));
 
         var context = string.Join(
             "\n",
@@ -90,8 +101,17 @@ public sealed partial class ChatEngine(AiModels aiModels, IOptionsMonitor<Assist
             SystemPrompt = systemPrompt,
             SamplingMode = new GreedyDecoding(),
             ReasoningLevel = ReasoningLevel.None,
-            MaximumCompletionTokens = maximumCompletionTokens
+            MaximumCompletionTokens = maximumCompletionTokens,
+            MaximumContextLength = PromptTokenAllowance + maximumCompletionTokens
         };
+    }
+
+    /// <summary>Today in the company's time zone, in Spanish with the weekday, so the model can calculate dates from it.</summary>
+    private static string FormatToday(string timeZoneId)
+    {
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        var today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone);
+        return today.ToString("dddd d 'de' MMMM 'de' yyyy", SpanishCulture);
     }
 
     private static async Task ForwardTextChunksAsync(ChannelReader<string> textChunks, Func<string, Task> onTextChunk, CancellationToken cancellationToken)

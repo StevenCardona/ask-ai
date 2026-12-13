@@ -169,7 +169,7 @@ Not applicable: the API makes no outgoing HTTP calls (LM-Kit runs locally; model
 | **LLM07 System prompt leakage** | Rules forbid revealing them. The **output guard** (`AnswerGuard`) replaces any answer that contains a stored file name or a line of the system prompt with the no-answer message (and logs it). |
 | **LLM05 Improper output handling** | Answers are plain text in JSON; the frontend must render them as text, never HTML. |
 | **LLM10 Unbounded consumption** | `MaxQuestionChars`, `MaxAnswerTokens`, `HistoryTurns`, `TopK`; one GPU task at a time (`GpuLock`, `busy` after `BusyTimeoutSeconds`); chat rate limit. |
-| **Hallucination / grounding** | Below `MinScore` the model is not called at all; the prompt allows answers only from the context, otherwise the fixed no-answer message. |
+| **Hallucination / grounding** | Below `MinScore` the model is not called at all; the prompt allows facts only from the context (reasoning and calculations with them are allowed), and off-topic questions get the fixed no-answer message. Retrieval stays narrow (`MaxScoreGap` 0.03): a wider gap made the model mix facts from other documents (BC-12). |
 
 All prompts and limits live in `assistant.json` (hot reload), see [`architecture.md`](./architecture.md).
 
