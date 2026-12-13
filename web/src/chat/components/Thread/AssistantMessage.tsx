@@ -29,7 +29,7 @@ export function AssistantMessage(assistantMessageProps: AssistantMessageProps) {
           <div className="flex flex-col items-start gap-3 rounded-xl rounded-tl-sm border border-error/40 bg-error-container/30 px-4 py-3">
             <p className="text-body text-on-surface">{assistantMessageProps.errorMessage}</p>
             <Button variant="secondary" icon={RotateCcw} onClick={assistantMessageProps.onRetry}>
-              {es.chat.retry}
+              {es.common.retry}
             </Button>
           </div>
         ) : (

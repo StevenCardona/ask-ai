@@ -4,7 +4,7 @@ import { es } from '@/i18n/es'
 /** Table shell with the column headers; the page composes one `UserRow` per user. */
 export function UsersTable({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-outline-subtle">
+    <div className="relative overflow-x-auto rounded-xl border border-outline-subtle">
       <table className="w-full min-w-160 text-left text-caption">
         <thead className="bg-surface/60 text-label text-on-surface-muted">
           <tr>

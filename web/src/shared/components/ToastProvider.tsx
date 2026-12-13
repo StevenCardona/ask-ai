@@ -32,12 +32,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      <div className="fixed right-6 bottom-6 z-50 flex w-full max-w-sm flex-col gap-3" aria-live="polite">
+      <div
+        className="fixed inset-x-4 top-[calc(var(--spacing-header-h)+12px)] z-50 flex flex-col gap-3 sm:inset-x-auto sm:right-6 sm:w-96 pointer-events-none"
+        aria-live="polite"
+      >
         {toasts.map((toast) => (
           <div
             key={toast.id}
             role={toast.tone === 'error' ? 'alert' : 'status'}
-            className={`flex animate-toast-in items-center gap-3 rounded-lg border bg-surface p-4 shadow-elevated ${toast.tone === 'success' ? 'border-success/40' : 'border-error/40'}`}
+            className={`pointer-events-auto flex animate-toast-in items-center gap-3 rounded-lg border bg-surface p-4 shadow-elevated ${toast.tone === 'success' ? 'border-success/40' : 'border-error/40'}`}
           >
             {toast.tone === 'success' ? (
               <CircleCheck size={24} className="shrink-0 text-success" aria-hidden="true" />
