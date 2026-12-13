@@ -86,6 +86,14 @@ export const es = {
     loadError: 'No pudimos cargar la conversación.',
     startNewChat: 'Empezar un chat nuevo',
   },
+  dictation: {
+    start: 'Dictar por voz',
+    stop: 'Dejar de escuchar',
+    listening: 'Escuchando…',
+    transcribing: 'Transcribiendo…',
+    permissionDenied: 'No tenemos permiso para usar el micrófono. Actívalo en el navegador para dictar.',
+    unsupported: 'El dictado necesita el micrófono y una conexión segura (HTTPS).',
+  },
   history: {
     label: 'Historial de chats',
     newChat: 'Nuevo chat',

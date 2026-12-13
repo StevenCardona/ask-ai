@@ -1,5 +1,5 @@
 import { SendHorizontal, Square } from 'lucide-react'
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { es } from '@/i18n/es'
 import { maxQuestionChars } from '@/shared/constants/limits'
 
@@ -9,12 +9,14 @@ interface ComposerProps {
   onChange: (value: string) => void
   onSend: () => void
   onStop: () => void
+  /** Optional control next to the counter (the dictation mic). */
+  micButton?: ReactNode
 }
 
 const maxTextareaHeight = 200
 
 /** Text box + send button (stop while the assistant answers). Enter sends, Shift+Enter makes a new line. */
-export function Composer({ value, isStreaming, onChange, onSend, onStop }: ComposerProps) {
+export function Composer({ value, isStreaming, onChange, onSend, onStop, micButton }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const canSend = value.trim().length > 0 && !isStreaming
 
@@ -51,6 +53,7 @@ export function Composer({ value, isStreaming, onChange, onSend, onStop }: Compo
         onKeyDown={handleKeyDown}
         className="max-h-50 min-h-10 flex-1 resize-none bg-transparent py-2 text-body text-on-surface placeholder:text-on-surface-muted focus:outline-none"
       />
+      {micButton}
       <span className="mb-2.5 shrink-0 text-label text-on-surface-muted" aria-hidden="true">
         {es.chat.characterCount(value.length, maxQuestionChars)}
       </span>

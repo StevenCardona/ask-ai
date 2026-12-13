@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/fe-06-voice-dictation` |
 | Depends on | FE-05 |
 
@@ -52,19 +52,40 @@ Tap the mic again to stop listening; phrases already captured still arrive.
 
 ## Tasks
 
-- [ ] 1. `encodeWav`, `downsample`, `rms`, `updatePhraseDetector` + tests.
-- [ ] 2. `audioApi`, `useTranscribe`, `useDictation`.
-- [ ] 3. `MicButton`, `DictationStatus`; composer slot; wire in `ChatPage`.
-- [ ] 4. Browser check with a fake microphone (synthetic Spanish speech) against the API; docs; Close-out.
+- [x] 1. `encodeWav`, `downsample`, `rms`, `updatePhraseDetector` + tests.
+- [x] 2. `audioApi`, `useTranscribe`, `useDictation`.
+- [x] 3. `MicButton`, `DictationStatus`; composer slot; wire in `ChatPage`.
+- [x] 4. Browser check with a fake microphone (synthetic Spanish speech) against the API; docs; Close-out.
 
 ## Acceptance criteria
 
-- [ ] AC1 — Speaking two phrases with a pause fills the box with both, in order, while still listening; tapping the mic again stops listening.
-- [ ] AC2 — `audio.busy` clips are retried and not lost (unit-tested queue rule; on screen if reproducible).
-- [ ] AC3 — WAV encoder, downsample and phrase detector tests green; no Web Speech API in the code (grep); mic permission denied shows a message.
-- [ ] AC4 — Whisper quality with a real microphone: left to the user (noted in the Close-out).
-- [ ] AC5 — build, lint, tests, audit green; copy only in `es.ts`; same layers as the other modules.
+- [x] AC1 — Speaking two phrases with a pause fills the box with both, in order, while still listening; tapping the mic again stops listening.
+- [x] AC2 — `audio.busy` clips are retried and not lost (unit-tested queue rule; on screen if reproducible).
+- [x] AC3 — WAV encoder, downsample and phrase detector tests green; no Web Speech API in the code (grep); mic permission denied shows a message.
+- [x] AC4 — Whisper quality with a real microphone: left to the user (noted in the Close-out).
+- [x] AC5 — build, lint, tests, audit green; copy only in `es.ts`; same layers as the other modules.
 
 ## Follow-ups
 
+- FE-08: on the chat page a toast covers the send button while it is visible (bottom-right toasts over the composer).
+- Backend / model (not frontend): `whisper-small` garbles the synthetic Windows voice "Helena" (see Close-out). Re-check with a real microphone before deciding anything.
+
 ## Close-out
+
+2026-12-13 — Done.
+
+Evidence (API on 5146 + Vite on 5173, real GPU; Edge headless with a **fake microphone** that plays a WAV made with the Windows Spanish voice "Helena": 1.5 s silence, "¿Cuántos días de vacaciones tengo al año?", 2 s pause, "¿Y cuál es el horario de trabajo?", 4 s silence; 8/8 PASS):
+
+- AC1 — Mic button in the composer; "Escuchando…" with the level bars (up to 5 of 5 lit); the first phrase appeared in the box at 7.3 s while still listening (phrase ends at 5.5 s + 0.7 s pause + ~1 s transcription); both phrases ended up in the box in order; tapping the mic again stopped listening. Network: 2 calls to `/api/audio/transcribe`, 0 to `/api/chat`.
+- AC2 — `retryWhileBusy` tests: retries the same clip on `audio.busy` (3 s apart), never on other errors, gives up after the last try. Not reproduced on screen (needs an upload holding the GPU longer than the 5 s busy timeout at the same moment).
+- AC3 — `wav` (RMS, concat, 48→16 kHz downsample, RIFF/PCM header, clamping) and `phraseDetector` (silence, 0.7 s end, short pauses kept, clicks dropped, 55 s cut) tests green; `grep` finds no `SpeechRecognition` / `webkitSpeech` / `speechSynthesis`; a refused `getUserMedia` shows "No tenemos permiso para usar el micrófono…".
+- AC4 — **Left to the user.** The synthetic voice came back garbled ("A cuántos daes de vacaciones tengo al A más menos o. Aikwa L es el horario de trabajo."). Sending the same phrases straight to the API, without the browser, at 48 kHz and at our 16 kHz, gave the same text, so the browser capture, phrase cut and WAV encoding are faithful; the quality comes from `whisper-small` with a robotic TTS voice. A real-microphone test decides whether to keep `whisper-small` (BC-11 open item).
+- AC5 — `npm run build` 0 errors, lint 0 findings, `npm test` 54/54 (+ `wav`, `phraseDetector`, `retryWhileBusy`), `npm audit` 0 vulnerabilities, Prettier clean; texts in `es.ts`; `audio/` has the same layers as the other modules.
+
+Deviations:
+
+- The first in-browser run showed the first phrase at 12.8 s: the first Whisper call after a while is slower (cold); the next run, warm, took 7.3 s.
+- Edge ignores a denied microphone permission while `--use-fake-ui-for-media-stream` is on, so the refusal was simulated by making `getUserMedia` reject with `NotAllowedError` in the page.
+- The composer text has a ref mirror in `ChatPage`, so a phrase that arrives right after another one sends the latest text as `previousText` (React state would still be the old one).
+
+Simplicity check: no new packages; capture with `ScriptProcessorNode` in one hook; pure helpers with tests; the chat composer only gained a `micButton` slot.
