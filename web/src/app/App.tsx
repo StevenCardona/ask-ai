@@ -5,9 +5,8 @@ import { RequireAdmin } from '@/auth/components/RequireAdmin'
 import { RequireSession } from '@/auth/components/RequireSession'
 import { ChatPage } from '@/chat/ChatPage'
 import { DocumentsPage } from '@/documents/DocumentsPage'
-import { es } from '@/i18n/es'
+import { UsersPage } from '@/users/UsersPage'
 import { AppLayout } from './layout/AppLayout'
-import { PlaceholderPage } from './layout/PlaceholderPage'
 
 // Development only: the import is removed from the production build.
 const UiPreviewPage = import.meta.env.DEV
@@ -23,7 +22,7 @@ export function App() {
           <Route path="/chat/:conversationId?" element={<ChatPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin/documents" element={<DocumentsPage />} />
-            <Route path="/admin/users" element={<PlaceholderPage title={es.pages.users} />} />
+            <Route path="/admin/users" element={<UsersPage />} />
           </Route>
           {UiPreviewPage ? (
             <Route

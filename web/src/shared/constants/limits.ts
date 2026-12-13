@@ -23,3 +23,8 @@ export const maxConversationTagChars = 30
 
 /** `appsettings.json` → `Security:MinPasswordLength` */
 export const minPasswordLength = 10
+
+/** Fixed in the API (users) */
+export const maxUserNameChars = 150
+export const maxUserEmailChars = 256
+export const maxUserPhoneChars = 30

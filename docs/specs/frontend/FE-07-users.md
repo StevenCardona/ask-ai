@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Branch | `spec/fe-07-users` |
 | Depends on | FE-06 |
 
@@ -60,17 +60,33 @@ Rules (api-reference §4.2):
 
 ## Tasks
 
-- [ ] 1. Models, API, hooks; limits; `validateUserForm` + `fieldForErrorCode` + tests.
-- [ ] 2. `UsersTable`, `UserRow`, `UserFormDialog`, `useUserManagement`, `UsersPage`; route.
-- [ ] 3. Verify in the browser against the API (create, validation, duplicate email, edit, deactivate + login refused, activate, delete); docs; Close-out.
+- [x] 1. Models, API, hooks; limits; `validateUserForm` + `fieldForErrorCode` + tests.
+- [x] 2. `UsersTable`, `UserRow`, `UserFormDialog`, `useUserManagement`, `UsersPage`; route.
+- [x] 3. Verify in the browser against the API (create, validation, duplicate email, edit, deactivate + login refused, activate, delete); docs; Close-out.
 
 ## Acceptance criteria
 
-- [ ] AC1 — Create a user and log in with it; edit its data; a duplicate email shows "Ya existe un usuario con ese correo." under the email field; client checks catch empty fields, bad email and short passwords before calling the API.
-- [ ] AC2 — Deactivate asks first, shows "Inactivo" and the user cannot log in (and an open session ends on its next request); activate again works.
-- [ ] AC3 — Delete asks first (mentions the conversations) and removes the row.
-- [ ] AC4 — build, lint, tests, audit green; copy only in `es.ts`; user data as plain text; same layers as the other modules.
+- [x] AC1 — Create a user and log in with it; edit its data; a duplicate email shows "Ya existe un usuario con ese correo." under the email field; client checks catch empty fields, bad email and short passwords before calling the API.
+- [x] AC2 — Deactivate asks first, shows "Inactivo" and the user cannot log in (and an open session ends on its next request); activate again works.
+- [x] AC3 — Delete asks first (mentions the conversations) and removes the row.
+- [x] AC4 — build, lint, tests, audit green; copy only in `es.ts`; user data as plain text; same layers as the other modules.
 
 ## Follow-ups
 
 ## Close-out
+
+2026-12-13 — Done.
+
+Evidence (API on 5146 + Vite on 5173; Edge headless over DevTools as Admin; a test user created and deleted from the page; 18/18 PASS):
+
+- AC1 — Empty form → four field errors and no `POST /api/users` sent; `prueba@fe07` and a 5-char password caught before sending; valid data → "Se creó el usuario Prueba FE-07." and an "Activo" row; the new user logged in (`200`). A second user with the same email → "Ya existe un usuario con ese correo." under the email field. Edit opened with the user's data; the new phone was saved ("Usuario actualizado.") and the empty password kept the old one (login `200`).
+- AC2 — Deactivate asked "Prueba FE-07 no podrá entrar y su sesión abierta se cerrará…"; the row showed "Inactivo", login answered `401` and a session opened before answered `401` on its next request. Activate (no question) → "Activo" and login `200` again.
+- AC3 — Delete asked "¿Eliminar a Prueba FE-07? También se borran todos sus chats…", the row disappeared ("Usuario eliminado.") and login answered `401`. Admin accounts are never listed.
+- AC4 — `npm run build` 0 errors, lint 0 findings, `npm test` 59/59 (+ `userForm`), `npm audit` 0 vulnerabilities, Prettier clean; names, emails and phones rendered as text; `users/` has the same layers as the other modules.
+
+Deviations:
+
+- The first runs failed two checks with `429`: the check script logged in through the API more than 5 times a minute (login rate limit per IP). The script now waits for the window; the page was not involved.
+- `PlaceholderPage` removed: every route now has its real screen (planned in FE-01).
+
+Simplicity check: no new packages; the form dialog reuses `Dialog`, `TextField` and `PasswordField`; the same row-icons pattern as documents and chats.

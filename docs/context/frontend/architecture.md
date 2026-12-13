@@ -53,7 +53,7 @@ web/
     app/                     App shell (may use any module)
       App.tsx                Routes + guards
       queryClient.ts         React Query client; any 401 ends the session
-      layout/                AppLayout (smart) → Header → UserMenu; PlaceholderPage (until each screen exists)
+      layout/                AppLayout (smart) → Header → UserMenu
     shared/                  Used by 2+ modules; never imports a module
       api/                   httpClient (axios), apiError (ApiError), readServerSentEvents
       components/            Button, TextField, PasswordField, Badge, Alert, Spinner, ProgressBar, LoadingDots,
