@@ -58,7 +58,8 @@ rounded:
 spacing:
   unit: 4px
   page-x: 24px
-  sidebar-w: 72px
+  header-h: 64px
+  chat-sidebar-w: 280px
   chat-max-w: 720px
 ---
 
@@ -74,9 +75,10 @@ Mockups under `mobile/` and `web/` are atmosphere references when added — not 
 
 - **Name:** AskAI (lockup wordmark + simple geometric mark).
 - **Feel:** Dark utility product — deep navy surfaces, indigo/violet primary, cyan accent for focus/progress.
-- **Layout:** Left icon rail (sidebar) + central workspace. Mobile: bottom/top chrome + chat thread.
+- **Layout:** Top **header** with the navigation + workspace. The chat adds a **left sidebar with the conversation history** (ChatGPT/Claude style). Mobile: header + chat thread; history as a drawer.
 - **Illustration:** Friendly robot / assistant art on empty chat states (board hero). Keep one illustration family; do not mix styles.
-- **Motion:** Subtle — status spinner on “En proceso…”, SSE step fade, toast slide-in. No neon glow spam.
+- **Motion:** Subtle — chat “thinking” = logo + 3 animated dots, SSE step fade, upload spinner + progress bar, toast slide-in. No neon glow spam.
+- **Theme:** dark only. The board's moon (theme toggle) is not shipped.
 
 ---
 
@@ -93,7 +95,7 @@ Mockups under `mobile/` and `web/` are atmosphere references when added — not 
 | `on-background` / `on-surface` | `#F8FAFC` / `#E2E8F0` | Primary text |
 | `on-surface-muted` | `#94A3B8` | Secondary text, placeholders |
 | `success` | `#22C55E` | Badge “Procesado”, toast OK |
-| `warning` | `#F59E0B` | Pending / attention |
+| `warning` | `#F59E0B` | Retry / attention |
 | `error` | `#EF4444` | Failed, destructive |
 
 Map to CSS variables / Tailwind theme in `web`. Do not introduce purple-on-white light marketing themes for this product shell.
@@ -120,7 +122,8 @@ UI copy language: Spanish (`es`). Code/routes: English.
 ## Layout & Spacing
 
 - Base unit **4px**. Page padding ~24px desktop.
-- **Sidebar:** ~72px icon rail; active item = primary tint / filled icon.
+- **Header:** ~64px. Left: logo with name, then the navigation (Admin only; active item = primary tint). Right: user block = avatar with initials, name, small role below, logout button.
+- **Chat sidebar:** ~280px on `surface`: “Nuevo chat”, tag filter chips (“Todas” + tags), conversation list (title + tags; active = primary tint; edit and delete icons on hover, always visible on touch), “Borrar todos los chats” at the bottom. Phone: hidden; a “Chats” button opens it as a drawer.
 - **Chat column:** max-width ~720px centered in workspace.
 - **Documents:** full-width table under page title + upload zone.
 - Desktop-first for admin tables; chat must work on mobile (board phone frame).
@@ -165,24 +168,32 @@ Board shows suggestion chips (“¿Qué es este documento?”, “Resume este PD
 
 ### Status badges
 
+Used in the live upload list (documents have no stored status: upload = index).
+
 | Status | Look |
 | --- | --- |
-| Procesado / Ready | Green pill + dot |
-| En proceso… / Processing | Muted pill + spinner |
-| Pendiente / Pending | Warning/muted pill |
-| Error / Failed | Error pill |
+| Procesado (`uploaded`) | Green pill + dot |
+| En proceso… (`started`) | Muted pill + spinner |
+| Se reintentará (`willRetry`) | Warning pill |
+| Error (`failed`) | Error pill |
 
-### Table (documents)
+### Documents page (two columns)
 
-Columns: name, size, pages, status, OCR flag, date, row menu (eliminar). Poll while any `Pending`/`Processing`.
+Left panel (~384px, own scroll, `surface` tint): “Tus documentos (N)”, one item per PDF: PDF tile, name, size · pages · date, **Ver** (opens the PDF in a new tab) and **Eliminar**. Right: page title, upload zone, selected files and live progress. Phone: upload first, list below. No OCR flag. No polling: the list is refreshed when an upload finishes.
 
 ### Upload zone
 
-Dashed area, cloud icon, helper caption. Accept PDF only.
+Dashed area, cloud icon, helper caption (“Solo PDF · varios archivos · máx. 50 MB en total”). Accept PDF only. While uploading: spinner on the current file + progress bar for the batch.
+
+### Loading
+
+- **Chat thinking:** logo mark + 3 animated dots, with the current SSE step label.
+- **Uploads:** spinner + progress bar.
+- **Pages/lists:** small spinner; no skeleton screens.
 
 ### Toasts
 
-e.g. “Documento subido correctamente” — success icon, auto-dismiss.
+e.g. “Documento subido correctamente” — success or error icon, auto-dismiss after 4 s, close button. Top right, just under the header (full width with a margin on phones), so they never cover the chat composer.
 
 ### Chat bubbles
 
@@ -193,8 +204,8 @@ e.g. “Documento subido correctamente” — success icon, auto-dismiss.
 
 ### Navigation
 
-Icon rail: Chat, Documents (Admin), Users (Admin, optional).  
-Board icons for Analytics / Settings: **do not ship** in v0.1.
+Header navigation (Admin only): Chat, Documentos, Usuarios. A User has only the chat, so no navigation is shown.
+Board items Historial / Perfil become the chat sidebar and the header user menu. Analytics / Settings / “¿Necesitas más ayuda?”: **do not ship** in v0.1.
 
 ---
 
@@ -202,10 +213,10 @@ Board icons for Analytics / Settings: **do not ship** in v0.1.
 
 | Screen | Must show |
 | --- | --- |
-| Login | Email, password, primary submit; dark shell; brand AskAI |
-| Chat | Sidebar + thread or empty robot state + composer (text, mic, send) + SSE steps |
-| Documents | Title “Gestión de Documentos”, upload zone, status table |
-| Users | Simple admin list/create/deactivate (utilitarian; match tokens) |
+| Login | Split screen: left robot + tagline (hidden on mobile), right form (logo, email, password with show/hide, primary submit, error box) |
+| Chat | Header + history sidebar + thread or empty robot state + composer (text, mic, send) + SSE steps |
+| Documents | Header + left documents panel (Ver / Eliminar) + right: title “Gestión de Documentos”, upload zone, live upload list |
+| Users | Header + simple admin list/create/edit/deactivate/delete (utilitarian; match tokens) |
 
 ---
 
@@ -221,6 +232,6 @@ Board icons for Analytics / Settings: **do not ship** in v0.1.
 | Path | Role |
 | --- | --- |
 | `design-system.png` | Full board (source of truth for tokens & composition) |
-| `assets/` | Logos / robot illustration exports |
+| `assets/` | Logo with name, robot icon (`.png`, `.ico`) — black background; resized copies go to `web/src/assets/` and `web/public/` |
 | `mobile/` | Phone mockups (add when cropped) |
 | `web/` | Desktop mockups (add when cropped) |

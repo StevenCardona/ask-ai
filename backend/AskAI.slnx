@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AskAI.Application/AskAI.Application.csproj" />
+    <Project Path="src/AskAI.Database/AskAI.Database.csproj" />
+    <Project Path="src/AskAI.Infrastructure/AskAI.Infrastructure.csproj" />
+    <Project Path="src/AskAI.Models/AskAI.Models.csproj" />
+    <Project Path="src/AskAI.WebApi/AskAI.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AskAI.Tests/AskAI.Tests.csproj" />
+  </Folder>
+</Solution>

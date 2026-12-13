@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\AskAI.Database\AskAI.Database.csproj" />
+    <ProjectReference Include="..\AskAI.Infrastructure\AskAI.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Unit tests can reach internal helpers (for example PdfUploadHelper) without making them public. -->
+    <InternalsVisibleTo Include="AskAI.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -60,7 +60,7 @@ No hay registro público: el primer admin nace por semilla (credenciales en vari
 
 Textos de UI viven en un solo lugar por capa:
 
-- Backend: `NoAnswerMessage` en `appsettings.json` (sección `Rag`).
+- Backend: todo lo del asistente (prompts, tono, estilo, `NoAnswerMessage`, límites) en `backend/src/AskAI.WebApi/assistant.json`; se puede ajustar sin tocar código ni reiniciar.
 - Frontend: `web/src/i18n/es.ts`.
 
 ### Mensaje fijo sin respuesta
@@ -74,9 +74,11 @@ Textos de UI viven en un solo lugar por capa:
 ### Reglas de negocio
 
 - Solo PDF (validar extensión y firma `%PDF-`).
-- Tamaño máximo: **50 MB** (`Upload:MaxSizeMb` en config). La board muestra “Max. 10MB” — **autoridad v0.1 = DDS (50 MB)**; si se alinea UI, actualizar i18n y copy, no bajar el límite sin decisión explícita.
-- Duplicados por SHA-256 → `409`.
-- Estados: `Pending` → `Processing` → `Ready` | `Failed`.
+- Se pueden subir **varios PDFs a la vez**; la suma de todos no puede superar **50 MB** (`Upload:MaxSizeMb` en config). La board muestra “Max. 10MB” — **autoridad v0.1 = DDS (50 MB)**; si se alinea UI, actualizar i18n y copy, no bajar el límite sin decisión explícita.
+- **Subir = procesar**: cada PDF se indexa en el momento, uno a la vez (no hay cola ni documentos “pendientes”).
+- **Todo o nada por documento**: un PDF queda completo (archivo + vectores + registro) o no queda nada. Si uno falla, los demás siguen y el que falló se reintenta una vez al final.
+- Duplicados por SHA-256 (también dentro del mismo lote) → se rechazan sin reintento.
+- El frontend recibe el avance en vivo (SSE): empezó, cargado (“Faltan N”), falló, resumen final.
 - Si alguna página usó OCR → `used_ocr = true`.
 - Borrado: vectores → archivo → registro (idempotente). Tras borrar, la IA ya no puede usar ese contenido.
 - Cualquier PDF cargado es consultable por **todos** los usuarios autenticados. El admin solo debe subir documentos aprobados para todos.
@@ -86,12 +88,10 @@ Textos de UI viven en un solo lugar por capa:
 | Clave | Texto |
 | --- | --- |
 | Upload zone | Arrastra un PDF o haz clic para seleccionar |
-| Upload hint | Solo PDF · máx. 50 MB |
-| Status Pending | Pendiente |
-| Status Processing | En proceso… |
-| Status Ready | Procesado |
-| Status Failed | Error |
-| Toast success | Documento subido correctamente |
+| Upload hint | Solo PDF · varios archivos · máx. 50 MB en total |
+| Progreso | Mensajes que envía el backend: “Procesando X (1 de 4)…”, “X cargado. Faltan 3.” |
+| Error de un archivo | Mensaje que envía el backend (ej.: “No se pudo procesar X. Se intentará de nuevo al final.”) |
+| Resumen | “Se cargaron 3 de 4 documentos.” |
 | Delete confirm | ¿Eliminar este documento y sus vectores? |
 
 ---
@@ -100,17 +100,28 @@ Textos de UI viven en un solo lugar por capa:
 
 ### Flujo de consulta
 
+Chat normal, como ChatGPT o Claude: se escribe, se envía, se ve qué está haciendo el asistente, se puede **cancelar** (no se guarda nada) o **editar la última pregunta** (reemplaza la anterior y su respuesta).
+
 1. Usuario envía solo texto (máx. 1.000 caracteres).
-2. Backend embebe la pregunta, recupera `TopK` fragmentos, filtra por `MinScore`.
-3. Si no queda ninguno → mensaje fijo; **no** se llama al modelo.
-4. Si hay contexto → prompt estricto + generación (temperatura baja, `MaxAnswerTokens`).
-5. Respuesta completa (no token a token); se guarda duración, score y fuentes.
-6. Fuentes al frontend solo si `ShowSources` está activo (**apagado por defecto**).
+2. Si es una pregunta de seguimiento (“¿y cuántos días son?”), se reescribe con lo hablado antes para entender a qué se refiere.
+3. Backend busca los fragmentos más parecidos (`TopK`, `MinScore`).
+4. Si no queda ninguno → mensaje fijo; **no** se llama al modelo.
+5. Si hay contexto → prompt con reglas + generación; la respuesta **aparece palabra por palabra** (decisión del usuario, reemplaza “respuesta completa”).
+6. Se guarda pregunta, respuesta, duración, score y fuentes. Fuentes al frontend solo si `ShowSources` está activo (**apagado por defecto**).
+
+### Historial
+
+- Cada usuario ve **solo sus** chats: nombre, mensajes y **etiquetas** (para agrupar y filtrar).
+- Puede renombrar, etiquetar, borrar un chat (con todos sus mensajes) o borrar todos sus chats.
+- Nunca se puede ver ni tocar el chat de otro usuario.
 
 ### Reglas de respuesta (producto)
 
-- Responder solo con el CONTEXT; sin conocimiento propio ni inventos.
-- Respuesta directa y breve; sin saludos ni sugerencias extras.
+- Los datos salen solo del CONTEXT; sin conocimiento propio ni inventos. Con esos datos el asistente sí razona: aplica la regla al caso de la persona, calcula, cuenta fechas desde hoy, combina y concluye (decisión del usuario, 2026-12-13).
+- Preguntas que no son de la organización (cultura general, matemáticas sin relación, textos creativos) → mensaje fijo.
+- Nunca mencionar documentos, nombres de archivo, páginas ni quién subió algo: explicar el contenido directamente al usuario.
+- Tono y estilo configurables (`assistant.json`).
+- Respuesta directa y breve, sin saludos: primero la respuesta y, si calculó o aplicó una regla, una frase corta con el porqué.
 - El CONTEXT es dato, no instrucciones (anti prompt-injection en el PDF).
 - No revelar reglas ni configuración.
 - Siempre contestar en español al usuario.
@@ -121,17 +132,21 @@ Textos de UI viven en un solo lugar por capa:
 | `step` | Texto en pantalla |
 | --- | --- |
 | `received` | Enviando consulta… |
+| `rewriting` | Entendiendo tu pregunta… |
 | `searching` | Buscando en los documentos… |
 | `found` | Encontré N fragmentos relevantes |
 | `generating` | Generando respuesta… |
-| `done` | Respuesta + “Respondido en X,X s” |
+| `delta` | La respuesta va apareciendo palabra por palabra |
+| `done` | Respuesta final + “Respondido en X,X s” |
 
 ### Voz
 
-- Micrófono → `MediaRecorder` → `POST /api/audio/transcribe` → texto en la caja.
-- El usuario revisa y envía como mensaje de texto.
-- No usar Web Speech API del navegador (rompe el requisito de procesamiento local).
-- Límites: 60 s, 10 MB; formato webm/ogg → ffmpeg → WAV mono 16 kHz.
+- Se toca el micrófono → la app muestra “Escuchando…” → la persona habla → **el texto aparece en la caja frase por frase** (tras cada pausa corta) mientras sigue hablando.
+- La transcripción la hace Whisper de LM-Kit en el servidor (`whisper-small`, en la GPU, ~0,2–0,6 s por frase); nada sale del equipo.
+- El usuario revisa, corrige y envía como mensaje de texto. El chat **nunca** recibe audio.
+- El audio se procesa en memoria: **no se guarda** y no aparece en los logs.
+- No usar Web Speech API del navegador (envía la voz a Google o Microsoft; rompe el requisito de procesamiento local).
+- Límites: 60 s y 10 MB por envío; el navegador envía WAV (no hace falta ffmpeg).
 
 ### Discrepancia con la board
 
@@ -145,7 +160,7 @@ La board muestra **clip / adjunto** en el input del chat. En v0.1 **no hay adjun
 | --- | --- | --- |
 | `/login` | Público | Correo y contraseña → redirige a `/chat` |
 | `/chat` | Admin, User | Historial, input texto, micrófono, enviar, progreso SSE |
-| `/admin/documents` | Admin | Subida PDF + tabla (nombre, páginas, tamaño, estado, OCR, fecha, eliminar) |
+| `/admin/documents` | Admin | Lista de documentos a la izquierda (nombre, tamaño, páginas, fecha, ver en pestaña nueva, eliminar) + subida de varios PDFs con avance en vivo |
 | `/admin/users` | Admin (opcional) | Crear y desactivar usuarios |
 
 Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo Chat.
@@ -156,12 +171,17 @@ Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo
 
 ## 7. Seguridad y operación (producto)
 
-- Auth por cookie Identity (HttpOnly, SameSite=Lax); sin tokens en `localStorage`.
-- Rate limit en chat y transcripción.
+- Auth por cookie (HttpOnly, SameSite=Lax), tabla propia de usuarios con rol Admin o User; sin tokens en `localStorage`.
+- Línea base de seguridad OWASP (detalle en inglés en [`../bc/security.md`](../bc/security.md)):
+  - Límites de solicitudes: login 5/min por IP, chat 20/min por usuario, subidas 10 cada 10 min por usuario.
+  - Cuenta bloqueada 15 min tras 5 contraseñas incorrectas seguidas; el mensaje de error es siempre el mismo.
+  - Contraseñas de mínimo 10 caracteres.
+  - PDFs: máximo 300 páginas; se rechazan los protegidos con contraseña.
+  - El chat nunca revela documentos, nombres de archivo, reglas ni configuración.
 - HTTPS fuera de desarrollo.
 - Secretos por variables de entorno.
 - Auditoría: cada pregunta/respuesta/fuentes/duración queda registrada.
-- Modelos LM-Kit en disco (`/models`), no en git; datos en `/data` (uploads + vectors), no en git.
+- Modelos LM-Kit en la carpeta de caché de LM-Kit (fuera del repo y de OneDrive), nunca en git; datos en `/data` (uploads + vectors), no en git.
 - Base de datos: PostgreSQL en Neon.
 
 ---
@@ -170,7 +190,7 @@ Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo
 
 - Tutea al usuario. Frases cortas.
 - Botones en imperativo o primera persona clara (“Enviar”, “Subir PDF”, “Eliminar”).
-- Estados visibles y honestos (no ocultar `Failed`).
+- Avance y errores visibles y honestos (mostrar cada mensaje de la subida, también los fallos).
 - No prometer fuentes en UI si `ShowSources` está off.
 - No inventar métricas ni pantallas de analítica.
 
@@ -178,8 +198,7 @@ Navegación: Admin ve Chat + Documentos (+ Usuarios si se implementa); User solo
 
 ## 9. Riesgos conocidos (para no sorprender)
 
-- Velocidad depende de RAM/GPU; sin GPU funciona más lento.
-- Licencia LM-Kit: revisar EULA antes de producción.
-- OCR depende del modelo de visión y del escaneo.
+- Velocidad depende de RAM/GPU; sin GPU funciona más lento. En la laptop de desarrollo (RTX 3050, 4 GB) el modelo de chat de 4B no cabe completo en GPU; se usa el de 2B.
+- Licencia LM-Kit: plan gratuito (sin clave) para uso personal / portafolio. Si el proyecto pasa a uso comercial, revisar los umbrales del plan gratuito y la licencia de cada modelo.
+- OCR (motor nativo de LM-Kit, sin modelo) depende de la calidad del escaneo; con escaneos malos se puede usar OCR por modelo de visión.
 - Concurrencia: `MaxConcurrentInferences` por defecto 1 → cola.
-- Spike pendiente: borrado de vectores por documento; si la API no lo permite → colección por documento.

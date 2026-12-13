@@ -1,52 +1,47 @@
 # Frontend — Overview
 
-Build the **AskAI React client**: dark-shell UI (board), cookie auth, chat with SSE progress + mic dictation, and admin document (and optional users) screens — on top of a stable BC API.
+The **AskAI React client**: dark AskAI look, cookie session, header navigation by role, a ChatGPT-like chat with history, live progress and voice dictation, and admin screens for documents and users — on top of the finished backend API.
 
-**Domain:** [`../knowledge-base/askai.md`](../knowledge-base/askai.md)  
-**Design:** [`../../design/DESIGN.md`](../../design/DESIGN.md)  
-**BC API:** [`../bc/architecture.md`](../bc/architecture.md)  
-**Specs:** [`../../specs/frontend/`](../../specs/frontend/)
+| Read next | For |
+| --- | --- |
+| [`architecture.md`](./architecture.md) | Stack, routes, layout, folders, rules |
+| [`workflow.md`](./workflow.md) | How to work on the client |
+| [`../bc/api-reference.md`](../bc/api-reference.md) | The API contract — never call anything that is not there |
+| [`../../design/DESIGN.md`](../../design/DESIGN.md) + `design-system.png` | Tokens, components, screens |
+| [`../knowledge-base/askai.md`](../knowledge-base/askai.md) | Product rules and Spanish texts |
+| [`../../specs/frontend/README.md`](../../specs/frontend/README.md) | Spec order and status (the only place status is tracked) |
 
 ---
 
-## Goal
+## Screens
 
-A Vite + React + TypeScript SPA that feels like the AskAI board: sidebar workspace, chat empty-state, document management table — while respecting v0.1 product limits (no chat attachments, no analytics).
+| Screen | Path | Roles |
+| --- | --- | --- |
+| Login | `/login` | Public |
+| Chat (history sidebar, thread, composer with mic) | `/chat`, `/chat/:conversationId` | Admin, User |
+| Gestión de Documentos | `/admin/documents` | Admin |
+| Usuarios | `/admin/users` | Admin |
 
-## In scope (Frontend)
-
-| Piece | Status |
-| --- | --- |
-| App shell: router, auth guard, dark theme tokens from DESIGN | Not started |
-| Login `/login` | Not started |
-| Chat `/chat` (both roles) — text, SSE steps, duration, mic→transcribe→composer | Not started |
-| Documents `/admin/documents` (Admin) — upload, poll statuses, delete confirm | Not started |
-| Users `/admin/users` (Admin, optional) | Not started |
-| `web/src/i18n/es.ts` — all user-visible Spanish strings | Not started |
-| Vite dev proxy so cookie + UI share origin | Not started |
-
-## Deferred / out of scope (v0.1)
+## Out of scope (v0.1)
 
 | Item | Notes |
 | --- | --- |
-| Chat paperclip / file attach | Board only; forbidden by DDS |
-| Analytics screen | Board only |
-| Settings screen | Board only |
-| Show sources in UI | Until `ShowSources` enabled in API config |
-| Multi-tenant or per-doc ACL UI | Not in product |
+| Chat paperclip / attachments | On the board only; forbidden by the DDS |
+| Analytics, Settings, theme toggle, "¿Necesitas más ayuda?" | On the board only |
+| Sources in answers | Until `ShowSources` is enabled in the API |
+| Per-document permissions, multi-tenant | Not in the product |
+| Deployment / production hosting | Not planned yet |
 
 ## Product principles
 
-- **Design tokens from DESIGN.md** — indigo/cyan on navy; Inter
-- **Board = atmosphere** — adapt components to DDS rules when they conflict
-- **i18n single file** — no scattered Spanish literals in components
-- **Cookie session** — credentials on API client; no JWT in localStorage
-- **Honest states** — Pending / Processing / Ready / Failed visible
-- **BC contract first** — do not invent endpoints or SSE events
+- **DESIGN tokens** — indigo/cyan on navy, Inter, dark only.
+- **Board = atmosphere** — when it conflicts with the KB/DDS (attachments, analytics, 10 MB), the KB wins.
+- **One texts file** — `i18n/es.ts`; no Spanish literals in components.
+- **Cookie session** — nothing stored in `localStorage`.
+- **Honest progress** — every upload and chat step and every backend message is shown; nothing faked.
+- **API contract first** — no invented endpoints, fields or events.
 
 ## Success
 
-- Admin can log in, upload PDF, watch status to Ready, ask a question, see SSE steps + answer timing
-- User can only reach chat; mic fills composer for edit-before-send
-- Empty CMS-like case: no docs → chat still fails closed with fixed no-answer when retrieval empty
-- UI matches AskAI dark system without shipping analytics/attachments
+- Admin logs in, uploads PDFs and watches the live progress, asks a question and sees the steps, the streamed answer and its time.
+- User only reaches the chat; dictation fills the box for edit-before-send; history shows only their own chats.
