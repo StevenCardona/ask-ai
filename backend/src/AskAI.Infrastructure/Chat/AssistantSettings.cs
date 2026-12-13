@@ -10,7 +10,10 @@ public sealed class AssistantSettings
     public string Tone { get; set; } = string.Empty;
     public string Style { get; set; } = string.Empty;
 
-    /// <summary>Answer rules. Placeholders: {Tone}, {Style}, {NoAnswerMessage}.</summary>
+    /// <summary>Time zone (IANA id) used for {Today}.</summary>
+    public string TimeZone { get; set; } = "America/Bogota";
+
+    /// <summary>Answer rules. Placeholders: {Tone}, {Style}, {NoAnswerMessage}, {Today}.</summary>
     public string SystemPrompt { get; set; } = string.Empty;
 
     /// <summary>Message sent with each question. Placeholders: {History}, {Context}, {Question}.</summary>

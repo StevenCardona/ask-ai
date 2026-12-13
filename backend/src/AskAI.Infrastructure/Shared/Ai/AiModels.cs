@@ -16,9 +16,9 @@ public sealed class AiModels : IDisposable
         Runtime.Initialize();
         logger.LogInformation("LM-Kit {Version} backend {Backend} (GPU support: {HasGpuSupport}).", Runtime.Version, Runtime.Backend, Runtime.HasGpuSupport);
 
-        EmbeddingModel = LoadModel(aiSettings.EmbeddingModel, logger);
-        ChatModel = LoadModel(aiSettings.ChatModel, logger);
-        SpeechModel = LoadModel(aiSettings.SpeechModel, logger);
+        EmbeddingModel = LoadModel(aiSettings.EmbeddingModel, null, logger);
+        ChatModel = LoadModel(aiSettings.ChatModel, aiSettings.ChatModelGpuLayers, logger);
+        SpeechModel = LoadModel(aiSettings.SpeechModel, null, logger);
     }
 
     /// <summary>Generates the answers.</summary>
@@ -37,10 +37,16 @@ public sealed class AiModels : IDisposable
         SpeechModel.Dispose();
     }
 
-    private static LM LoadModel(string modelId, ILogger logger)
+    private static LM LoadModel(string modelId, int? gpuLayers, ILogger logger)
     {
         var loadStopwatch = Stopwatch.StartNew();
-        var model = LM.LoadFromModelID(modelId);
+        var deviceConfiguration = new LM.DeviceConfiguration();
+        if (gpuLayers is not null)
+        {
+            deviceConfiguration.GpuLayerCount = gpuLayers.Value;
+        }
+
+        var model = LM.LoadFromModelID(modelId, deviceConfiguration: deviceConfiguration);
 
         logger.LogInformation(
             "Loaded model {ModelId} in {Seconds:F1}s ({GpuLayers}/{TotalLayers} layers on GPU).",
