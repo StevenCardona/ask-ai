@@ -1,5 +1,5 @@
 import { PanelLeft } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { DictationStatus } from '@/audio/components/DictationStatus'
 import { MicButton } from '@/audio/components/MicButton'
@@ -145,6 +145,25 @@ function ChatConversation({ conversationId }: { conversationId: string | undefin
   })
   const pendingExchange = chat.pendingExchange
   const lastUserIndex = chat.visibleMessages.findLastIndex((message) => message.role === 'User')
+  const isDictating = dictation.status !== 'idle'
+
+  // Ctrl+D (Cmd+D on Mac) works like the mic button; it replaces the browser's "bookmark this page" here.
+  const toggleDictationRef = useRef(dictation.toggle)
+  useEffect(() => {
+    toggleDictationRef.current = dictation.toggle
+  })
+  useEffect(() => {
+    const handleKeyDown = (keyboardEvent: KeyboardEvent) => {
+      if ((keyboardEvent.ctrlKey || keyboardEvent.metaKey) && keyboardEvent.key.toLowerCase() === 'd') {
+        keyboardEvent.preventDefault()
+        toggleDictationRef.current()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
 
   function updateDraft(value: string) {
     draftRef.current = value
@@ -153,7 +172,7 @@ function ChatConversation({ conversationId }: { conversationId: string | undefin
 
   function sendDraft() {
     const question = draft.trim()
-    if (question.length === 0 || chat.isStreaming) {
+    if (question.length === 0 || chat.isStreaming || isDictating) {
       return
     }
     chat.send(question)
@@ -230,14 +249,24 @@ function ChatConversation({ conversationId }: { conversationId: string | undefin
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {content}
       <div className="mx-auto w-full max-w-chat px-page-x pt-2 pb-6">
-        <DictationStatus status={dictation.status} level={dictation.level} />
         <Composer
           value={draft}
           isStreaming={chat.isStreaming}
           onChange={updateDraft}
           onSend={sendDraft}
           onStop={chat.stop}
+          placeholder={dictation.status === 'listening' ? es.dictation.placeholder : undefined}
+          sendBlockedReason={isDictating ? es.dictation.sendBlocked : null}
           micButton={<MicButton status={dictation.status} onToggle={dictation.toggle} />}
+          activity={
+            <DictationStatus
+              status={dictation.status}
+              isSpeaking={dictation.isSpeaking}
+              level={dictation.level}
+              elapsedSeconds={dictation.elapsedSeconds}
+              pendingPhrases={dictation.pendingPhrases}
+            />
+          }
         />
       </div>
     </div>

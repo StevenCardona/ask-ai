@@ -24,6 +24,8 @@ interface Capture {
   detector: PhraseDetectorState
   preRoll: Float32Array[]
   phraseFrames: Float32Array[]
+  /** Ticks the listening clock. */
+  clockTimer: number
 }
 
 const frameSize = 4096
@@ -41,6 +43,8 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
   const [isListening, setIsListening] = useState(false)
   const [pendingPhrases, setPendingPhrases] = useState(0)
   const [level, setLevel] = useState(0)
+  const [isSpeaking, setIsSpeaking] = useState(false)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const captureRef = useRef<Capture | null>(null)
   const queueRef = useRef<Promise<void>>(Promise.resolve())
   const optionsRef = useRef<DictationOptions>({ getCurrentText, onText })
@@ -100,6 +104,7 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
     const source = audioContext.createMediaStreamSource(stream)
     // Raw samples in one place, without a separate worklet module; enough for short phrases.
     const processor = audioContext.createScriptProcessor(frameSize, 1, 1)
+    const startedAt = Date.now()
     const capture: Capture = {
       stream,
       audioContext,
@@ -108,6 +113,9 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
       detector: initialPhraseDetectorState,
       preRoll: [],
       phraseFrames: [],
+      clockTimer: window.setInterval(() => {
+        setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000))
+      }, 250),
     }
     const frameMs = (frameSize / audioContext.sampleRate) * 1000
 
@@ -117,6 +125,7 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
       setLevel(frameLevel)
       const result = updatePhraseDetector(capture.detector, frameLevel, frameMs)
       capture.detector = result.state
+      setIsSpeaking(result.state.inPhrase)
 
       if (result.event === 'phraseStarted') {
         capture.phraseFrames = [...capture.preRoll, frame]
@@ -137,6 +146,7 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
     source.connect(processor)
     processor.connect(audioContext.destination)
     captureRef.current = capture
+    setElapsedSeconds(0)
     setIsListening(true)
   }
 
@@ -144,6 +154,7 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
     const capture = captureRef.current
     captureRef.current = null
     setIsListening(false)
+    setIsSpeaking(false)
     setLevel(0)
     if (capture === null) {
       return
@@ -160,6 +171,12 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
   return {
     status,
     level,
+    /** Voice heard right now (inside a phrase). */
+    isSpeaking,
+    /** Seconds since listening started. */
+    elapsedSeconds,
+    /** Phrases captured and not yet written into the box. */
+    pendingPhrases,
     toggle: () => {
       if (isListening) {
         stop()
@@ -174,6 +191,7 @@ function releaseCapture(capture: Capture | null) {
   if (capture === null) {
     return
   }
+  window.clearInterval(capture.clockTimer)
   capture.processor.onaudioprocess = null
   capture.source.disconnect()
   capture.processor.disconnect()

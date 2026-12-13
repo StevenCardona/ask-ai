@@ -13,11 +13,13 @@ The person taps the microphone in the composer, sees "Escuchando…" with a leve
 ## Screen
 
 ```text
-  ▮▮▮▯▯ Escuchando…   (· Transcribiendo… while a phrase is on its way)
-  ┌───────────────────────────────────────────────────────────┐
-  │ ¿Cuántos días de vacaciones tengo al año?   🎙(red)  41/1000 ➤ │
-  └───────────────────────────────────────────────────────────┘
-Tap the mic again to stop listening; phrases already captured still arrive.
+  ┌──────────────────────────────────────────────────────────────┐
+  │ Habla, te escucho…                        🎙(red)  0/1000  ➤(off) │
+  │──────────────────────────────────────────────────────────────│
+  │ ● 0:05 ▮▮▮▯▯ Te escucho…    • • • Escribiendo lo que dijiste      │
+  └──────────────────────────────────────────────────────────────┘
+Ctrl+D (or the mic) starts and stops listening; phrases already captured still arrive.
+Send stays disabled until the dictation is over (listening or writing).
 ```
 
 ## Scope
@@ -31,7 +33,8 @@ Tap the mic again to stop listening; phrases already captured still arrive.
 | Utils | `audio/utils/` | `encodeWav` (PCM 16-bit mono), `downsample` (to 16 kHz), `rms`, `updatePhraseDetector` (speech start, end after ~0.7 s of silence, ignore clicks shorter than ~0.25 s, cut at 55 s) (+ Vitest) |
 | Hooks | `audio/hooks/` | `useTranscribe` (mutation); `useDictation` (microphone with the Web Audio API, level, phrase capture with a short pre-roll, one-at-a-time queue so phrases keep their order, `previousText` = last 500 chars of the box, `503 audio.busy` → keep the clip and retry after 3 s, other errors → `detail`, permission denied → message, stop and release the mic on leave) |
 | `MicButton`, `DictationStatus` | `audio/components/` | Mic toggle (red + pulse while listening, spinner while the last phrases arrive) and the "Escuchando…" line with 5 level bars |
-| `Composer` | `chat/components/` | `micButton` slot (composition), so the chat stays unaware of audio details |
+| `Composer` | `chat/components/` | `micButton` and `activity` slots (composition), `placeholder` and `sendBlockedReason`, so the chat stays unaware of audio details |
+| User follow-up requests | `chat/ChatPage.tsx`, `audio/` | **Ctrl+D** (Cmd+D) toggles the mic like a click (the browser bookmark shortcut is prevented on the chat page); the dictation line lives **inside the box**: clock `m:ss`, level bars, "Escuchando…" / "Te escucho…" (voice heard), and "Escribiendo lo que dijiste" with typing dots while phrases are on their way; placeholder "Habla, te escucho…"; **send disabled and Enter ignored while listening or writing** |
 | `ChatPage` | `chat/` | Wires dictation to the composer text (append with a space) |
 
 **Out:** browser speech APIs (forbidden: they send audio to the cloud); sending audio to `/api/chat`; storing audio; choosing the microphone device; auto-send after dictation.
@@ -64,6 +67,7 @@ Tap the mic again to stop listening; phrases already captured still arrive.
 - [x] AC3 — WAV encoder, downsample and phrase detector tests green; no Web Speech API in the code (grep); mic permission denied shows a message.
 - [x] AC4 — Whisper quality with a real microphone: left to the user (noted in the Close-out).
 - [x] AC5 — build, lint, tests, audit green; copy only in `es.ts`; same layers as the other modules.
+- [x] AC6 — (user request) Ctrl+D starts and stops dictation; the box shows the clock, "Escuchando…" / "Te escucho…" and the writing animation; send is disabled (button and Enter) until the dictation is over.
 
 ## Follow-ups
 
@@ -81,6 +85,8 @@ Evidence (API on 5146 + Vite on 5173, real GPU; Edge headless with a **fake micr
 - AC3 — `wav` (RMS, concat, 48→16 kHz downsample, RIFF/PCM header, clamping) and `phraseDetector` (silence, 0.7 s end, short pauses kept, clicks dropped, 55 s cut) tests green; `grep` finds no `SpeechRecognition` / `webkitSpeech` / `speechSynthesis`; a refused `getUserMedia` shows "No tenemos permiso para usar el micrófono…".
 - AC4 — **Left to the user.** The synthetic voice came back garbled ("A cuántos daes de vacaciones tengo al A más menos o. Aikwa L es el horario de trabajo."). Sending the same phrases straight to the API, without the browser, at 48 kHz and at our 16 kHz, gave the same text, so the browser capture, phrase cut and WAV encoding are faithful; the quality comes from `whisper-small` with a robotic TTS voice. A real-microphone test decides whether to keep `whisper-small` (BC-11 open item).
 - AC5 — `npm run build` 0 errors, lint 0 findings, `npm test` 54/54 (+ `wav`, `phraseDetector`, `retryWhileBusy`), `npm audit` 0 vulnerabilities, Prettier clean; texts in `es.ts`; `audio/` has the same layers as the other modules.
+
+- AC6 — Second browser run (same fake microphone, 10/10 PASS): Ctrl+D started listening and the placeholder became "Habla, te escucho…"; the box showed "Escuchando…" in silence, "Te escucho…" while the voice played and "Escribiendo lo que dijiste" with the dots while a phrase was being transcribed; the clock went 0:00 → 0:11; with text in the box the send button was disabled and Enter did not send; Ctrl+D again stopped listening and send was enabled again. `formatClock` test added (55/55).
 
 Deviations:
 

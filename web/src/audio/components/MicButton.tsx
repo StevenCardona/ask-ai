@@ -16,7 +16,8 @@ export function MicButton({ status, onToggle }: MicButtonProps) {
       onClick={onToggle}
       aria-pressed={isListening}
       aria-label={isListening ? es.dictation.stop : es.dictation.start}
-      title={isListening ? es.dictation.stop : es.dictation.start}
+      title={es.dictation.withShortcut(isListening ? es.dictation.stop : es.dictation.start)}
+      aria-keyshortcuts="Control+D"
       className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-pill transition-colors ${isListening ? 'animate-pulse-soft bg-error text-on-primary' : 'text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface'}`}
     >
       {isListening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
