@@ -1,9 +1,9 @@
 import { PanelLeft } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { DictationStatus } from '@/audio/components/DictationStatus'
 import { MicButton } from '@/audio/components/MicButton'
 import { useDictation } from '@/audio/hooks/useDictation'
+import { usePushToTalkShortcut } from '@/audio/hooks/usePushToTalkShortcut'
 import { es } from '@/i18n/es'
 import { ApiError } from '@/shared/api/apiError'
 import { Alert } from '@/shared/components/Alert'
@@ -147,23 +147,7 @@ function ChatConversation({ conversationId }: { conversationId: string | undefin
   const lastUserIndex = chat.visibleMessages.findLastIndex((message) => message.role === 'User')
   const isDictating = dictation.status !== 'idle'
 
-  // Ctrl+D (Cmd+D on Mac) works like the mic button; it replaces the browser's "bookmark this page" here.
-  const toggleDictationRef = useRef(dictation.toggle)
-  useEffect(() => {
-    toggleDictationRef.current = dictation.toggle
-  })
-  useEffect(() => {
-    const handleKeyDown = (keyboardEvent: KeyboardEvent) => {
-      if ((keyboardEvent.ctrlKey || keyboardEvent.metaKey) && keyboardEvent.key.toLowerCase() === 'd') {
-        keyboardEvent.preventDefault()
-        toggleDictationRef.current()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [])
+  usePushToTalkShortcut(dictation.start, dictation.stop)
 
   function updateDraft(value: string) {
     draftRef.current = value
@@ -255,16 +239,13 @@ function ChatConversation({ conversationId }: { conversationId: string | undefin
           onChange={updateDraft}
           onSend={sendDraft}
           onStop={chat.stop}
-          placeholder={dictation.status === 'listening' ? es.dictation.placeholder : undefined}
           sendBlockedReason={isDictating ? es.dictation.sendBlocked : null}
-          micButton={<MicButton status={dictation.status} onToggle={dictation.toggle} />}
-          activity={
-            <DictationStatus
+          micButton={
+            <MicButton
               status={dictation.status}
-              isSpeaking={dictation.isSpeaking}
-              level={dictation.level}
-              elapsedSeconds={dictation.elapsedSeconds}
-              pendingPhrases={dictation.pendingPhrases}
+              levels={dictation.levels}
+              onPressStart={dictation.start}
+              onPressEnd={dictation.stop}
             />
           }
         />

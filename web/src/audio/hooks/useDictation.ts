@@ -24,27 +24,30 @@ interface Capture {
   detector: PhraseDetectorState
   preRoll: Float32Array[]
   phraseFrames: Float32Array[]
-  /** Ticks the listening clock. */
-  clockTimer: number
 }
+
+/** `starting` = waiting for the microphone; only one capture can exist at a time. */
+type Session = 'idle' | 'starting' | 'listening'
 
 const frameSize = 4096
 /** About 0.3 s kept before the phrase starts, so its first syllable is not cut. */
 const preRollFrames = 4
+/** Recent levels drawn as the bars next to the mic. */
+export const levelHistorySize = 5
 
 /**
- * Voice dictation (KB §5): listens with the Web Audio API, cuts a phrase after each short pause, sends it as WAV to
- * `/api/audio/transcribe` and hands back the text. Phrases go one at a time, in order. No browser speech API is used:
- * the audio only goes to our server.
+ * Voice dictation (KB §5), push to talk: listens while the person holds the mic (or Ctrl+D), cuts a phrase after each
+ * short pause and when they let go, sends it as WAV to `/api/audio/transcribe` and hands back the text. Phrases go one
+ * at a time, in order. No browser speech API is used: the audio only goes to our server.
  */
 export function useDictation({ getCurrentText, onText }: DictationOptions) {
   const showToast = useToast()
   const transcribeMutation = useTranscribe()
   const [isListening, setIsListening] = useState(false)
   const [pendingPhrases, setPendingPhrases] = useState(0)
-  const [level, setLevel] = useState(0)
-  const [isSpeaking, setIsSpeaking] = useState(false)
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const [levels, setLevels] = useState<number[]>([])
+  const sessionRef = useRef<Session>('idle')
+  const stopRequestedRef = useRef(false)
   const captureRef = useRef<Capture | null>(null)
   const queueRef = useRef<Promise<void>>(Promise.resolve())
   const optionsRef = useRef<DictationOptions>({ getCurrentText, onText })
@@ -56,6 +59,7 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
   // Leaving the page releases the microphone.
   useEffect(() => {
     return () => {
+      stopRequestedRef.current = true
       releaseCapture(captureRef.current)
       captureRef.current = null
     }
@@ -86,17 +90,32 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
   }
 
   async function start() {
+    if (sessionRef.current !== 'idle') {
+      return
+    }
     if (navigator.mediaDevices?.getUserMedia === undefined) {
       showToast({ tone: 'error', message: es.dictation.unsupported })
       return
     }
+    sessionRef.current = 'starting'
+    stopRequestedRef.current = false
+
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
       })
     } catch {
+      sessionRef.current = 'idle'
       showToast({ tone: 'error', message: es.dictation.permissionDenied })
+      return
+    }
+    // Let go before the microphone opened: nothing to record.
+    if (stopRequestedRef.current) {
+      for (const track of stream.getTracks()) {
+        track.stop()
+      }
+      sessionRef.current = 'idle'
       return
     }
 
@@ -104,7 +123,6 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
     const source = audioContext.createMediaStreamSource(stream)
     // Raw samples in one place, without a separate worklet module; enough for short phrases.
     const processor = audioContext.createScriptProcessor(frameSize, 1, 1)
-    const startedAt = Date.now()
     const capture: Capture = {
       stream,
       audioContext,
@@ -113,19 +131,15 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
       detector: initialPhraseDetectorState,
       preRoll: [],
       phraseFrames: [],
-      clockTimer: window.setInterval(() => {
-        setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000))
-      }, 250),
     }
     const frameMs = (frameSize / audioContext.sampleRate) * 1000
 
     processor.onaudioprocess = (audioEvent) => {
       const frame = new Float32Array(audioEvent.inputBuffer.getChannelData(0))
       const frameLevel = rms(frame)
-      setLevel(frameLevel)
+      setLevels((recentLevels) => [...recentLevels, frameLevel].slice(-levelHistorySize))
       const result = updatePhraseDetector(capture.detector, frameLevel, frameMs)
       capture.detector = result.state
-      setIsSpeaking(result.state.inPhrase)
 
       if (result.event === 'phraseStarted') {
         capture.phraseFrames = [...capture.preRoll, frame]
@@ -146,20 +160,25 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
     source.connect(processor)
     processor.connect(audioContext.destination)
     captureRef.current = capture
-    setElapsedSeconds(0)
+    sessionRef.current = 'listening'
+    setLevels([])
     setIsListening(true)
   }
 
   function stop() {
+    if (sessionRef.current === 'starting') {
+      stopRequestedRef.current = true
+      return
+    }
     const capture = captureRef.current
     captureRef.current = null
+    sessionRef.current = 'idle'
     setIsListening(false)
-    setIsSpeaking(false)
-    setLevel(0)
+    setLevels([])
     if (capture === null) {
       return
     }
-    // Stopped in the middle of a phrase: send what was said.
+    // Let go in the middle of a phrase: send what was said.
     if (capture.detector.inPhrase && capture.detector.speechMs >= defaultPhraseSettings.minSpeechMs) {
       enqueuePhrase(concatSamples(capture.phraseFrames), capture.audioContext.sampleRate)
     }
@@ -170,20 +189,14 @@ export function useDictation({ getCurrentText, onText }: DictationOptions) {
 
   return {
     status,
-    level,
-    /** Voice heard right now (inside a phrase). */
-    isSpeaking,
-    /** Seconds since listening started. */
-    elapsedSeconds,
-    /** Phrases captured and not yet written into the box. */
-    pendingPhrases,
-    toggle: () => {
-      if (isListening) {
-        stop()
-      } else {
-        void start()
-      }
+    /** Last few microphone levels (RMS, 0..1), newest last. */
+    levels,
+    /** Press: start listening. */
+    start: () => {
+      void start()
     },
+    /** Release: stop listening; the last phrase is still written. */
+    stop,
   }
 }
 
@@ -191,7 +204,6 @@ function releaseCapture(capture: Capture | null) {
   if (capture === null) {
     return
   }
-  window.clearInterval(capture.clockTimer)
   capture.processor.onaudioprocess = null
   capture.source.disconnect()
   capture.processor.disconnect()
