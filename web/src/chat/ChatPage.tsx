@@ -1,11 +1,15 @@
 import { PanelLeft } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { MicButton } from '@/audio/components/MicButton'
+import { useDictation } from '@/audio/hooks/useDictation'
+import { usePushToTalkShortcut } from '@/audio/hooks/usePushToTalkShortcut'
 import { es } from '@/i18n/es'
 import { ApiError } from '@/shared/api/apiError'
 import { Alert } from '@/shared/components/Alert'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { Spinner } from '@/shared/components/Spinner'
+import { maxQuestionChars } from '@/shared/constants/limits'
 import { Composer } from './components/Composer/Composer'
 import { ConversationItem } from './components/ConversationSidebar/ConversationItem'
 import { ConversationSidebar } from './components/ConversationSidebar/ConversationSidebar'
@@ -124,20 +128,39 @@ export function ChatPage() {
   )
 }
 
-/** One conversation (smart): owns the composer text and composes the thread. */
+/** One conversation (smart): owns the composer text (typed or dictated) and composes the thread. */
 function ChatConversation({ conversationId }: { conversationId: string | undefined }) {
   const chat = useChatConversation(conversationId)
   const [draft, setDraft] = useState('')
+  // Mirror of the text box that dictation reads right away (phrases can arrive before React re-renders).
+  const draftRef = useRef('')
+  const dictation = useDictation({
+    getCurrentText: () => {
+      return draftRef.current
+    },
+    onText: (text) => {
+      const current = draftRef.current.trimEnd()
+      updateDraft((current.length > 0 ? `${current} ${text}` : text).slice(0, maxQuestionChars))
+    },
+  })
   const pendingExchange = chat.pendingExchange
   const lastUserIndex = chat.visibleMessages.findLastIndex((message) => message.role === 'User')
+  const isDictating = dictation.status !== 'idle'
+
+  usePushToTalkShortcut(dictation.start, dictation.stop)
+
+  function updateDraft(value: string) {
+    draftRef.current = value
+    setDraft(value)
+  }
 
   function sendDraft() {
     const question = draft.trim()
-    if (question.length === 0 || chat.isStreaming) {
+    if (question.length === 0 || chat.isStreaming || isDictating) {
       return
     }
     chat.send(question)
-    setDraft('')
+    updateDraft('')
   }
 
   let content
@@ -213,9 +236,18 @@ function ChatConversation({ conversationId }: { conversationId: string | undefin
         <Composer
           value={draft}
           isStreaming={chat.isStreaming}
-          onChange={setDraft}
+          onChange={updateDraft}
           onSend={sendDraft}
           onStop={chat.stop}
+          sendBlockedReason={isDictating ? es.dictation.sendBlocked : null}
+          micButton={
+            <MicButton
+              status={dictation.status}
+              levels={dictation.levels}
+              onPressStart={dictation.start}
+              onPressEnd={dictation.stop}
+            />
+          }
         />
       </div>
     </div>

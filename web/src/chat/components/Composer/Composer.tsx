@@ -1,5 +1,5 @@
 import { SendHorizontal, Square } from 'lucide-react'
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { es } from '@/i18n/es'
 import { maxQuestionChars } from '@/shared/constants/limits'
 
@@ -9,14 +9,26 @@ interface ComposerProps {
   onChange: (value: string) => void
   onSend: () => void
   onStop: () => void
+  /** Optional controls next to the counter (the dictation mic and its indicator). */
+  micButton?: ReactNode
+  /** When set, sending is not possible and this explains why (e.g. dictation still writing). */
+  sendBlockedReason?: string | null
 }
 
 const maxTextareaHeight = 200
 
 /** Text box + send button (stop while the assistant answers). Enter sends, Shift+Enter makes a new line. */
-export function Composer({ value, isStreaming, onChange, onSend, onStop }: ComposerProps) {
+export function Composer({
+  value,
+  isStreaming,
+  onChange,
+  onSend,
+  onStop,
+  micButton,
+  sendBlockedReason = null,
+}: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const canSend = value.trim().length > 0 && !isStreaming
+  const canSend = value.trim().length > 0 && !isStreaming && sendBlockedReason === null
 
   // Grow with the text up to a few lines, then scroll inside.
   useEffect(() => {
@@ -51,6 +63,7 @@ export function Composer({ value, isStreaming, onChange, onSend, onStop }: Compo
         onKeyDown={handleKeyDown}
         className="max-h-50 min-h-10 flex-1 resize-none bg-transparent py-2 text-body text-on-surface placeholder:text-on-surface-muted focus:outline-none"
       />
+      {micButton}
       <span className="mb-2.5 shrink-0 text-label text-on-surface-muted" aria-hidden="true">
         {es.chat.characterCount(value.length, maxQuestionChars)}
       </span>
@@ -70,7 +83,7 @@ export function Composer({ value, isStreaming, onChange, onSend, onStop }: Compo
           onClick={onSend}
           disabled={!canSend}
           aria-label={es.chat.send}
-          title={es.chat.send}
+          title={sendBlockedReason ?? es.chat.send}
           className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-pill bg-primary text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <SendHorizontal size={18} aria-hidden="true" />
