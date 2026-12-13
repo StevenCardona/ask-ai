@@ -13,6 +13,8 @@ interface ComposerProps {
   micButton?: ReactNode
   /** When set, sending is not possible and this explains why (e.g. dictation still writing). */
   sendBlockedReason?: string | null
+  /** Focus the box when the conversation opens (keyboard users would otherwise tab through the whole history). */
+  focusOnOpen?: boolean
 }
 
 const maxTextareaHeight = 200
@@ -26,9 +28,16 @@ export function Composer({
   onStop,
   micButton,
   sendBlockedReason = null,
+  focusOnOpen = false,
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const canSend = value.trim().length > 0 && !isStreaming && sendBlockedReason === null
+
+  useEffect(() => {
+    if (focusOnOpen) {
+      textareaRef.current?.focus()
+    }
+  }, [focusOnOpen])
 
   // Grow with the text up to a few lines, then scroll inside.
   useEffect(() => {

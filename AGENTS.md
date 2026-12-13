@@ -22,7 +22,7 @@ Before opening a spec and before merging it, ask: *"Is there anything here nobod
 
 **AskAI**: a web app where an admin uploads PDFs and users ask questions that an AI answers **only** from those PDFs. AI runs locally with LM-Kit.NET. Backend: ASP.NET Core (.NET 10) + PostgreSQL on Neon. Frontend: React + Vite + TypeScript in `web/`.
 
-Phases: **BC** (backend core, done), then **frontend** (in progress). What the backend does today: [`docs/context/bc/overview.md`](docs/context/bc/overview.md). Status of every spec: [`docs/specs/bc/README.md`](docs/specs/bc/README.md) and [`docs/specs/frontend/README.md`](docs/specs/frontend/README.md) — the only places status is tracked.
+Phases: **BC** (backend core, done), then **frontend** (FE-01…FE-08 done). What the backend does today: [`docs/context/bc/overview.md`](docs/context/bc/overview.md). Status of every spec: [`docs/specs/bc/README.md`](docs/specs/bc/README.md) and [`docs/specs/frontend/README.md`](docs/specs/frontend/README.md) — the only places status is tracked.
 
 ---
 
