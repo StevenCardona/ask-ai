@@ -1,21 +1,127 @@
+import { PanelLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { es } from '@/i18n/es'
 import { ApiError } from '@/shared/api/apiError'
 import { Alert } from '@/shared/components/Alert'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { Spinner } from '@/shared/components/Spinner'
 import { Composer } from './components/Composer/Composer'
+import { ConversationItem } from './components/ConversationSidebar/ConversationItem'
+import { ConversationSidebar } from './components/ConversationSidebar/ConversationSidebar'
+import { EditConversationDialog } from './components/EditConversationDialog'
 import { EmptyChat } from './components/EmptyChat'
 import { AssistantMessage } from './components/Thread/AssistantMessage'
 import { Thread } from './components/Thread/Thread'
 import { UserMessage } from './components/Thread/UserMessage'
 import { useChatConversation } from './hooks/useChatConversation'
+import { useConversationSidebar } from './hooks/useConversationSidebar'
 import { stepLabel } from './utils/chatStream'
 
-/** `/chat` and `/chat/:conversationId`. Keyed by the id, so every conversation starts from a clean state. */
+/**
+ * `/chat` and `/chat/:conversationId` (smart): history sidebar (a drawer on small screens) + the conversation,
+ * keyed by its id so every conversation starts from a clean state.
+ */
 export function ChatPage() {
   const { conversationId } = useParams()
-  return <ChatConversation key={conversationId ?? 'new'} conversationId={conversationId} />
+  const sidebar = useConversationSidebar(conversationId)
+  const conversations = sidebar.conversationsQuery.data ?? []
+
+  return (
+    <div className="flex h-[calc(100dvh-var(--spacing-header-h))]">
+      {sidebar.isDrawerOpen ? (
+        <button
+          type="button"
+          aria-label={es.history.closeChats}
+          onClick={sidebar.closeDrawer}
+          className="fixed inset-0 z-30 bg-background/70 lg:hidden"
+        />
+      ) : null}
+      <div
+        className={`${sidebar.isDrawerOpen ? 'fixed inset-y-0 left-0 z-40 flex w-72 shadow-elevated' : 'hidden'} border-r border-outline-subtle lg:static lg:z-auto lg:flex lg:w-chat-sidebar-w lg:shrink-0 lg:shadow-none`}
+      >
+        <ConversationSidebar
+          tags={sidebar.tags}
+          activeTag={sidebar.activeTag}
+          canDeleteAll={conversations.length > 0}
+          onSelectTag={sidebar.selectTag}
+          onDeleteAll={sidebar.startDeleteAll}
+          onClose={sidebar.isDrawerOpen ? sidebar.closeDrawer : undefined}
+        >
+          {sidebar.conversationsQuery.isPending ? (
+            <div className="flex justify-center py-8">
+              <Spinner />
+            </div>
+          ) : sidebar.conversationsQuery.isError ? (
+            <Alert>
+              {sidebar.conversationsQuery.error instanceof ApiError
+                ? sidebar.conversationsQuery.error.detail
+                : es.errors.generic}
+            </Alert>
+          ) : sidebar.visibleConversations.length === 0 ? (
+            <p className="px-3 py-6 text-center text-caption text-on-surface-muted">
+              {conversations.length === 0 ? es.history.empty : es.history.emptyFiltered}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-0.5">
+              {sidebar.visibleConversations.map((conversation) => (
+                <ConversationItem
+                  key={conversation.id}
+                  conversation={conversation}
+                  onEdit={() => {
+                    sidebar.startEdit(conversation)
+                  }}
+                  onDelete={() => {
+                    sidebar.startDelete(conversation)
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </ConversationSidebar>
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="px-page-x pt-3 lg:hidden">
+          <button
+            type="button"
+            onClick={sidebar.openDrawer}
+            className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-caption text-on-surface-muted hover:bg-surface hover:text-on-surface"
+          >
+            <PanelLeft size={18} aria-hidden="true" />
+            {es.history.openChats}
+          </button>
+        </div>
+        <ChatConversation key={conversationId ?? 'new'} conversationId={conversationId} />
+      </div>
+
+      <EditConversationDialog
+        conversation={sidebar.conversationToEdit}
+        isSaving={sidebar.isSaving}
+        errorMessage={sidebar.editErrorMessage}
+        onSave={sidebar.saveEdit}
+        onCancel={sidebar.cancelEdit}
+      />
+      <ConfirmDialog
+        open={sidebar.conversationToDelete !== null}
+        title={es.history.deleteChatTitle}
+        message={sidebar.conversationToDelete ? es.history.deleteChatMessage(sidebar.conversationToDelete.title) : ''}
+        confirmLabel={es.history.deleteChatConfirm}
+        loading={sidebar.isDeleting}
+        onConfirm={sidebar.confirmDelete}
+        onCancel={sidebar.cancelDelete}
+      />
+      <ConfirmDialog
+        open={sidebar.isDeleteAllOpen}
+        title={es.history.deleteAll}
+        message={es.history.deleteAllMessage}
+        confirmLabel={es.history.deleteAllConfirm}
+        loading={sidebar.isDeletingAll}
+        onConfirm={sidebar.confirmDeleteAll}
+        onCancel={sidebar.cancelDeleteAll}
+      />
+    </div>
+  )
 }
 
 /** One conversation (smart): owns the composer text and composes the thread. */
@@ -101,7 +207,7 @@ function ChatConversation({ conversationId }: { conversationId: string | undefin
   }
 
   return (
-    <div className="flex h-[calc(100dvh-var(--spacing-header-h))] flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {content}
       <div className="mx-auto w-full max-w-chat px-page-x pt-2 pb-6">
         <Composer

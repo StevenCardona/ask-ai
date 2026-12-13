@@ -123,7 +123,7 @@ UI copy language: Spanish (`es`). Code/routes: English.
 
 - Base unit **4px**. Page padding ~24px desktop.
 - **Header:** ~64px. Left: logo with name, then the navigation (Admin only; active item = primary tint). Right: user block = avatar with initials, name, small role below, logout button.
-- **Chat sidebar:** ~280px on `surface`: “Nuevo chat”, tag filter, conversation list (active = primary tint), item menu.
+- **Chat sidebar:** ~280px on `surface`: “Nuevo chat”, tag filter chips (“Todas” + tags), conversation list (title + tags; active = primary tint; edit and delete icons on hover, always visible on touch), “Borrar todos los chats” at the bottom. Phone: hidden; a “Chats” button opens it as a drawer.
 - **Chat column:** max-width ~720px centered in workspace.
 - **Documents:** full-width table under page title + upload zone.
 - Desktop-first for admin tables; chat must work on mobile (board phone frame).

@@ -8,6 +8,22 @@ export interface ChatMessage {
   createdAt: string
 }
 
+/** One of the caller's conversations (`GET /api/conversations`). */
+export interface Conversation {
+  id: string
+  title: string
+  tags: string[]
+  createdAt: string
+  /** Last activity. */
+  updatedAt: string
+}
+
+/** Body of `PATCH /api/conversations/{id}`: the name and the full tag list. */
+export interface UpdateConversationInput {
+  title: string
+  tags: string[]
+}
+
 /** Body of `POST /api/chat` (api-reference §4.4). */
 export interface AskQuestionInput {
   question: string

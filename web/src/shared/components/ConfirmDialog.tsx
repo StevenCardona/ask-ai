@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
 import { es } from '@/i18n/es'
 import { Button } from './Button'
+import { Dialog } from './Dialog'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -12,7 +12,7 @@ interface ConfirmDialogProps {
   onCancel: () => void
 }
 
-/** Native modal `<dialog>` (focus trap and Esc for free) for destructive confirmations. */
+/** Confirmation for destructive actions, on top of `Dialog`. */
 export function ConfirmDialog({
   open,
   title,
@@ -22,30 +22,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (dialog === null) {
-      return
-    }
-    if (open && !dialog.open) {
-      dialog.showModal()
-    } else if (!open && dialog.open) {
-      dialog.close()
-    }
-  }, [open])
-
   return (
-    <dialog
-      ref={dialogRef}
-      onCancel={(cancelEvent) => {
-        cancelEvent.preventDefault()
-        onCancel()
-      }}
-      className="m-auto w-full max-w-md rounded-xl border border-outline-subtle bg-surface p-6 text-on-surface shadow-elevated"
-    >
-      <h2 className="text-h3">{title}</h2>
+    <Dialog open={open} title={title} onClose={onCancel}>
       <p className="mt-2 text-caption text-on-surface-muted">{message}</p>
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="secondary" onClick={onCancel} disabled={loading}>
@@ -55,6 +33,6 @@ export function ConfirmDialog({
           {confirmLabel}
         </Button>
       </div>
-    </dialog>
+    </Dialog>
   )
 }
