@@ -79,7 +79,6 @@ export const es = {
       generating: 'Generando respuesta…',
     },
     answeredIn: (seconds: string) => `Respondido en ${seconds} s`,
-    retry: 'Reintentar',
     editQuestion: 'Editar pregunta',
     sendEdit: 'Enviar',
     assistantAvatar: 'Asistente AskAI',
@@ -180,6 +179,7 @@ export const es = {
     showPassword: 'Mostrar contraseña',
     hidePassword: 'Ocultar contraseña',
     cancel: 'Cancelar',
+    retry: 'Reintentar',
     loading: 'Cargando…',
   },
   errors: {

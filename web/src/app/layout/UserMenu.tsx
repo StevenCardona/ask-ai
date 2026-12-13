@@ -12,7 +12,7 @@ interface UserMenuProps {
 /** Right side of the header: initials avatar, name, small role and the logout button. */
 export function UserMenu({ user, isLoggingOut, onLogout }: UserMenuProps) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2 sm:gap-3">
       <span
         className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-primary text-label text-on-primary"
         aria-hidden="true"
@@ -29,7 +29,7 @@ export function UserMenu({ user, isLoggingOut, onLogout }: UserMenuProps) {
         disabled={isLoggingOut}
         aria-label={es.session.logout}
         title={es.session.logout}
-        className="ml-1 flex size-9 cursor-pointer items-center justify-center rounded-md text-on-surface-muted transition-colors hover:bg-surface hover:text-error disabled:opacity-50"
+        className="flex size-9 cursor-pointer items-center justify-center rounded-md text-on-surface-muted transition-colors hover:bg-surface hover:text-error disabled:opacity-50"
       >
         <LogOut size={18} aria-hidden="true" />
       </button>

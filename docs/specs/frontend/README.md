@@ -11,7 +11,7 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | 05 | [Chat — history sidebar](./FE-05-chat-history.md) | Done | Own conversations on the left: open, rename, tags and filter, delete |
 | 06 | [Voice dictation](./FE-06-voice-dictation.md) | Done | Microphone fills the text box phrase by phrase |
 | 07 | [Users (Admin)](./FE-07-users.md) | Done | List, create, edit, activate/deactivate and delete portal users |
-| 08 | [Final pass](./FE-08-final-pass.md) | Draft | Responsive, empty/error states, accessibility basics, joint check with the backend |
+| 08 | [Final pass](./FE-08-final-pass.md) | Done | Responsive, empty/error states, accessibility basics, joint check with the backend |
 
 Track:
 

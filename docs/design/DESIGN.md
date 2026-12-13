@@ -193,7 +193,7 @@ Dashed area, cloud icon, helper caption (“Solo PDF · varios archivos · máx.
 
 ### Toasts
 
-e.g. “Documento subido correctamente” — success icon, auto-dismiss.
+e.g. “Documento subido correctamente” — success or error icon, auto-dismiss after 4 s, close button. Top right, just under the header (full width with a margin on phones), so they never cover the chat composer.
 
 ### Chat bubbles
 

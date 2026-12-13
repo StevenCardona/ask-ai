@@ -26,20 +26,20 @@ interface HeaderProps {
 /** Logo, navigation (Admin only: a User has only the chat) and the user block. */
 export function Header({ user, isLoggingOut, onLogout }: HeaderProps) {
   return (
-    <header className="flex h-header-h shrink-0 items-center gap-4 border-b border-outline-subtle bg-background px-page-x">
+    <header className="flex h-header-h shrink-0 items-center gap-2 border-b border-outline-subtle bg-background px-4 sm:gap-4 sm:px-page-x">
       <Link to="/chat" className="shrink-0 rounded-md">
         <Logo height={36} />
       </Link>
 
       {user.role === 'Admin' ? (
-        <nav aria-label={es.nav.label} className="ml-2 flex items-center gap-1 sm:ml-6">
+        <nav aria-label={es.nav.label} className="flex items-center gap-0.5 sm:ml-6 sm:gap-1">
           {adminNavigation.map((navigationItem) => (
             <NavLink
               key={navigationItem.path}
               to={navigationItem.path}
               aria-label={navigationItem.label}
               className={({ isActive }) => {
-                return `flex h-10 items-center gap-2 rounded-lg px-3 text-caption font-medium transition-colors ${isActive ? 'bg-primary/15 text-primary' : 'text-on-surface-muted hover:bg-surface hover:text-on-surface'}`
+                return `flex h-10 items-center gap-2 rounded-lg px-2.5 text-caption sm:px-3 font-medium transition-colors ${isActive ? 'bg-primary/15 text-primary' : 'text-on-surface-muted hover:bg-surface hover:text-on-surface'}`
               }}
             >
               <navigationItem.icon size={18} aria-hidden="true" />

@@ -128,6 +128,9 @@ export function ChatPage() {
   )
 }
 
+/** Mouse/trackpad devices: focusing the box on a phone would pop up the on-screen keyboard. */
+const hasFinePointer = window.matchMedia('(pointer: fine)').matches
+
 /** One conversation (smart): owns the composer text (typed or dictated) and composes the thread. */
 function ChatConversation({ conversationId }: { conversationId: string | undefined }) {
   const chat = useChatConversation(conversationId)
@@ -235,6 +238,7 @@ function ChatConversation({ conversationId }: { conversationId: string | undefin
       <div className="mx-auto w-full max-w-chat px-page-x pt-2 pb-6">
         <Composer
           value={draft}
+          focusOnOpen={hasFinePointer}
           isStreaming={chat.isStreaming}
           onChange={updateDraft}
           onSend={sendDraft}
