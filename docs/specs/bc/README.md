@@ -15,12 +15,13 @@ Order is mandatory. Each spec branches from `dev` and merges back into `dev` (se
 | 09 | [Voice dictation](./BC-09-audio-transcription.md) | Done | Whisper phrase by phrase → text box |
 | 10 | [Documentation & simplification](./BC-10-documentation-and-simplification.md) | Done | API reference for the frontend, docs and agent instructions match the code, small simplifications |
 | 11 | [Calibration with realistic documents](./BC-11-calibration.md) | Done | Retrieval values from measured scores, trap questions safe, Neon retries |
+| 12 | [The assistant reasons](./BC-12-assistant-reasoning.md) | In progress | Facts only from the documents, but it reasons, calculates and guides with them |
 
 Track:
 
 ```text
 Foundation ─────────────── Features (no AI) ─────────── AI track (LM-Kit) ───────────────────────── Quality
-BC-01 ──► BC-02 ──────────► BC-03 ──► BC-04 ──────────► BC-05 ──► BC-06 ──► BC-07 ──► BC-08 ──► BC-09 ──► BC-10 ──────► BC-11
+BC-01 ──► BC-02 ──────────► BC-03 ──► BC-04 ──────────► BC-05 ──► BC-06 ──► BC-07 ──► BC-08 ──► BC-09 ──► BC-10 ──────► BC-11 ──► BC-12
 ```
 
 Numbering changed on 2026-12-10 (security became BC-08, audio BC-09) and on 2026-12-11 (BC-10 became documentation and simplification, calibration moved to BC-11). Closed specs may still say "BC-09" or "BC-10" for calibration.
