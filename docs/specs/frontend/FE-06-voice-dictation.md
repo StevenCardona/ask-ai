@@ -56,7 +56,7 @@ After letting go:                 • • • Transcribiendo…  🎙        ➤
 
 - [x] 1. `encodeWav`, `downsample`, `rms`, `updatePhraseDetector` + tests.
 - [x] 2. `audioApi`, `useTranscribe`, `useDictation`.
-- [x] 3. `MicButton`, `DictationStatus`; composer slot; wire in `ChatPage`.
+- [x] 3. `MicButton` (push to talk, voice bars), `usePushToTalkShortcut`; composer slot; wire in `ChatPage`.
 - [x] 4. Browser check with a fake microphone (synthetic Spanish speech) against the API; docs; Close-out.
 
 ## Acceptance criteria
